@@ -82,7 +82,7 @@ export async function buildMetadataDb(outFile) {
  *  - auth: Digest(MD5, qop=auth), uri 일치 검사 (auth.py validate_request 와 같은 규칙)
  *  - /book-get-annotations 는 user_type='web' + 로그인 사용자 것만 (books.py get_annotations)
  */
-export function startMockServer({ users = { paul: "pw" }, auth = true } = {}) {
+export function startMockServer({ users = { paul: "pw" }, auth = true, localWrite = false } = {}) {
   const realm = "calibre";
   const nonce = crypto.randomBytes(8).toString("hex");
   const H = (s) => crypto.createHash("md5").update(s).digest("hex");
@@ -124,13 +124,15 @@ export function startMockServer({ users = { paul: "pw" }, auth = true } = {}) {
     const parts = url.pathname.split("/").filter(Boolean);
 
     if (parts[0] === "interface-data" && parts[1] === "update") {
-      const out = { username: user, library_map: { Calibre_Library: "Calibre Library" }, translations: { hash: "t1", entries: {} } };
+      // Calibre 규칙: 로그인했거나 '로컬 연결 쓰기 허용'이면 쓰기 가능, 아니면 읽기 전용
+      const writable = user || localWrite ? ["Calibre_Library"] : [];
+      const out = { username: user, library_map: { Calibre_Library: "Calibre Library" }, metadata_writable_library_ids: writable, translations: { hash: "t1", entries: {} } };
       if (parts[2] === "t1") delete out.translations;
       if (user) out.recently_read_by_user = recentlyRead[user] ?? [];
       return json(out);
     }
     if (url.pathname === "/ajax/library-info") return json({ library_map: { Calibre_Library: "Calibre Library" }, default_library: "Calibre_Library" });
-    const libId = parts[0] === "ajax" ? parts[2] : parts[1];
+    const libId = parts[0] === "ajax" ? parts[2] : parts[0] === "get" ? parts[3] : parts[0] === "interface-data" ? undefined : parts[1];
     if (libId && libId !== "Calibre_Library") {
       res.writeHead(404); return res.end("Library not found");
     }
@@ -138,11 +140,18 @@ export function startMockServer({ users = { paul: "pw" }, auth = true } = {}) {
       const q = (url.searchParams.get("query") ?? "").toLowerCase();
       const ids = Object.entries(books).filter(([, b]) => !q || b.title.toLowerCase().includes(q) || b.authors.join().toLowerCase().includes(q)).map(([id]) => +id);
       const num = +(url.searchParams.get("num") ?? 100);
-      return json({ total_num: ids.length, book_ids: ids.slice(0, num), library_id: "Calibre_Library" });
+      const offset = +(url.searchParams.get("offset") ?? 0);
+      return json({ total_num: ids.length, book_ids: ids.slice(offset, offset + num), library_id: "Calibre_Library" });
     }
     if (parts[0] === "ajax" && parts[1] === "books") {
       const ids = (url.searchParams.get("ids") ?? "").split(",");
       return json(Object.fromEntries(ids.map((id) => [id, books[id] ?? null])));
+    }
+    if (parts[0] === "get" && parts[1] === "thumb") {
+      const id = parts[2].split("_")[0];
+      if (!books[id]) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { "Content-Type": "image/jpeg" });
+      return res.end(Buffer.from([0xff, 0xd8, 0xff, 0xe0, Number(id)]));
     }
     if (parts[0] === "book-get-annotations") {
       const u = user ?? "*";

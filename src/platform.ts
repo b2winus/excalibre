@@ -8,8 +8,16 @@ export const obsidianFetcher: Fetcher = async (req) => {
 	const res = await requestUrl({ url: req.url, method: req.method ?? "GET", headers: req.headers, throw: false });
 	const headers: Record<string, string> = {};
 	for (const [k, v] of Object.entries(res.headers ?? {})) headers[k.toLowerCase()] = String(v);
-	return { status: res.status, headers, text: readText(res) };
+	return { status: res.status, headers, text: readText(res), bytes: readBytes(res) };
 };
+
+function readBytes(res: { arrayBuffer: ArrayBuffer }): ArrayBuffer | undefined {
+	try {
+		return res.arrayBuffer;
+	} catch {
+		return undefined;
+	}
+}
 
 /** 본문이 텍스트가 아니면(빈 응답 등) res.text 접근이 예외를 던질 수 있다 */
 function readText(res: { text: string }): string {

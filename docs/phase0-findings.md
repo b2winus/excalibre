@@ -107,3 +107,13 @@ WASM 초기화는 로컬 모드를 처음 쓸 때만 하므로 모바일·서버
 - 노트 위치·파일 이름 규칙 (`ExCalibre/{저자} - {제목}.md`?)
 - 색깔 → callout 매핑
 - frontmatter를 Bookdrop과 어떻게 맞출지 (isbn, title, author 키)
+
+## 7. 추가 발견 (0.3)
+
+- **로그인 없는 서버는 기본이 읽기 전용** (`calibre/srv/handler.py` `check_for_write_access`):
+  웹 리더는 하이라이트를 만들 때마다 `POST /book-update-annotations`를 보내지만 (`pyj/read_book/ui.pyj` `annots_changed`),
+  익명 사용자는 `local_write`(같은 컴퓨터) 또는 `trusted_ips`가 켜져 있지 않으면 403으로 거부된다.
+  → 하이라이트가 브라우저 IndexedDB에만 남고 Calibre(metadata.db)에는 없다.
+- 서버는 같은 규칙의 결과를 `/interface-data/update`의 `metadata_writable_library_ids`로 알려 준다 → ExCalibre가 감지해서 안내.
+- 익명 사용자는 "최근 읽은 책" 기록도 없다 → ExCalibre가 서재 목록을 직접 그려서 연 책을 추적.
+- `/get/thumb/{id}_{w}_{h}/{library}` 로 표지 썸네일.

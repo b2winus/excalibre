@@ -32,13 +32,15 @@ export class ImportModal extends Modal {
 		private writer: NoteWriter,
 		private scan: (onProgress: (done: number, total: number) => void, isCancelled: () => boolean) => Promise<BookHighlights[]>,
 		private noteFolder: () => string,
+		/** 하이라이트가 안 보일 때 원인 (예: 서버가 읽기 전용) — 없으면 null */
+		private emptyHint: () => Promise<string | null> = async () => null,
 	) {
 		super(app);
 	}
 
 	onOpen() {
 		this.modalEl.addClass("excalibre-import-modal");
-		this.titleEl.setText("하이라이트 미리 보고 가져오기");
+		this.titleEl.setText("하이라이트 가져오기");
 		void this.load();
 	}
 
@@ -99,7 +101,10 @@ export class ImportModal extends Modal {
 			empty.createEl("p", { text: "하이라이트가 있는 책이 없습니다." });
 			empty.createEl("p", {
 				cls: "setting-item-description",
-				text: "Calibre 리더에서 하이라이트를 만든 뒤 다시 열어 보세요. 데스크톱 뷰어 하이라이트는 '로컬 DB' 방식에서 보입니다.",
+				text: "Calibre 리더에서 하이라이트를 만든 뒤 다시 열어 보세요. Calibre 데스크톱 뷰어에서 칠한 하이라이트는 설정에서 '내 컴퓨터의 Calibre 서재' 폴더를 지정하면 보입니다.",
+			});
+			void this.emptyHint().then((hint) => {
+				if (hint) empty.createEl("p", { cls: "excalibre-import-hint", text: hint });
 			});
 			return;
 		}
@@ -131,6 +136,7 @@ export class ImportModal extends Modal {
 		head.createDiv({ cls: "excalibre-import-title", text: "책" });
 		head.createDiv({ cls: "excalibre-import-num", text: "하이라이트" });
 		head.createDiv({ cls: "excalibre-import-num", text: "새로" });
+		head.createDiv();
 
 		this.listEl = contentEl.createDiv({ cls: "excalibre-import-list" });
 
@@ -170,6 +176,16 @@ export class ImportModal extends Modal {
 			t.createEl("small", { text: [r.book.authors.join(", "), r.hasNote ? "노트 있음" : "노트 없음"].filter(Boolean).join(" · ") });
 			row.createDiv({ cls: "excalibre-import-num", text: String(r.total) });
 			row.createDiv({ cls: "excalibre-import-num excalibre-import-fresh", text: r.fresh ? `+${r.fresh}` : "✓" });
+			const open = row.createEl("button", { cls: "clickable-icon excalibre-import-open", attr: { "aria-label": "노트 열기" } });
+			setIcon(open, "file-text");
+			open.toggleVisibility(r.hasNote);
+			open.addEventListener("click", (evt) => {
+				evt.stopPropagation();
+				const f = this.writer.findNote(r.book);
+				if (!f) return;
+				this.close();
+				void this.app.workspace.getLeaf(false).openFile(f);
+			});
 			// 줄 아무 데나 눌러도 선택
 			row.addEventListener("click", (evt) => {
 				if (evt.target === cb) return;

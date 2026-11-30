@@ -72,16 +72,34 @@ export class ServerSource implements CalibreSource {
 	 */
 	async recentlyRead(): Promise<RecentlyRead[]> {
 		if (!this.opts.credentials?.username) return [];
-		const r = await this.json<{ recently_read_by_user?: RawRecentlyRead[]; translations?: { hash?: string } }>(
-			`/interface-data/update/${enc(this.translationsHash || "none")}`,
-		);
-		if (r.translations?.hash) this.translationsHash = r.translations.hash;
+		const r = await this.interfaceData();
 		return (r.recently_read_by_user ?? []).map((x) => ({
 			libraryId: x.library_id,
 			bookId: x.book_id,
 			format: x.format,
 			readAtMs: Math.floor(x.epoch / 1e6),
 		}));
+	}
+
+	private async interfaceData(): Promise<RawInterfaceData> {
+		const r = await this.json<RawInterfaceData>(`/interface-data/update/${enc(this.translationsHash || "none")}`);
+		if (r.translations?.hash) this.translationsHash = r.translations.hash;
+		return r;
+	}
+
+	/**
+	 * 웹 리더에서 만든 하이라이트가 Calibre에 저장될 수 있는지.
+	 * 로그인 없는 서버는 기본이 '읽기 전용'이라, 웹 리더의 하이라이트를 거부하고 브라우저 안에만 남긴다
+	 * (calibre/srv/handler.py check_for_write_access). 그러면 ExCalibre가 가져올 하이라이트가 없다.
+	 * Calibre는 같은 규칙으로 metadata_writable_library_ids를 알려 준다 (calibre/srv/code.py).
+	 */
+	async webHighlightStatus(): Promise<WebHighlightStatus> {
+		const lib = await this.lib();
+		const r = await this.interfaceData();
+		const writable = r.metadata_writable_library_ids;
+		const loggedIn = !!r.username;
+		if (!Array.isArray(writable)) return { canSave: true, loggedIn }; // 오래된 Calibre: 확인 불가 → 막지 않음
+		return { canSave: writable.includes(lib), loggedIn };
 	}
 
 	/** 실제로 쓰는 서재 ID (설정이 비어 있으면 서버 기본 서재) */
@@ -120,16 +138,36 @@ export class ServerSource implements CalibreSource {
 	}
 
 	async searchBooks(query: string, limit = 30): Promise<CalibreBook[]> {
+		return (await this.browse(query, 0, limit)).books;
+	}
+
+	/**
+	 * 서재 목록 한 쪽. 검색어가 없으면 최근에 추가·수정한 책부터, 있으면 제목 순.
+	 * total은 전체 결과 수 (더 보기 버튼용).
+	 */
+	async browse(query: string, offset = 0, limit = 40): Promise<{ books: CalibreBook[]; total: number }> {
 		const lib = await this.lib();
 		const q = new URLSearchParams({
 			query: query.trim(),
 			num: String(limit),
+			offset: String(offset),
 			sort: query.trim() ? "title" : "last_modified",
 			sort_order: query.trim() ? "asc" : "desc",
 		});
-		const s = await this.json<{ book_ids: number[] }>(`/ajax/search/${enc(lib)}?${q}`);
-		if (!s.book_ids?.length) return [];
-		return this.fetchBooks(lib, s.book_ids);
+		const s = await this.json<{ book_ids: number[]; total_num: number }>(`/ajax/search/${enc(lib)}?${q}`);
+		const books = s.book_ids?.length ? await this.fetchBooks(lib, s.book_ids) : [];
+		return { books, total: s.total_num ?? books.length };
+	}
+
+	/** 표지 썸네일 (없으면 null). 이미지 태그 대신 requestUrl로 받아야 로그인·http 주소에서도 보인다 */
+	async thumbnail(bookId: number, width = 120, height = 180): Promise<ArrayBuffer | null> {
+		const lib = await this.lib();
+		try {
+			const res = await this.http.get(`${this.base}/get/thumb/${bookId}_${width}_${height}/${enc(lib)}`);
+			return res.status === 200 && res.bytes?.byteLength ? res.bytes : null;
+		} catch {
+			return null;
+		}
 	}
 
 	async getBook(bookId: number): Promise<CalibreBook | null> {
@@ -231,6 +269,17 @@ export interface RecentlyRead {
 	bookId: number;
 	format: string;
 	readAtMs: number;
+}
+export interface WebHighlightStatus {
+	/** 웹 리더 하이라이트가 Calibre에 저장되는지 */
+	canSave: boolean;
+	loggedIn: boolean;
+}
+interface RawInterfaceData {
+	username?: string | null;
+	recently_read_by_user?: RawRecentlyRead[];
+	metadata_writable_library_ids?: string[];
+	translations?: { hash?: string };
 }
 interface RawRecentlyRead {
 	library_id: string;

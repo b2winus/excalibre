@@ -15,7 +15,8 @@ const nodeFetcher = async (req) => {
   const r = await fetch(req.url, { method: req.method ?? "GET", headers: req.headers });
   const headers = {};
   r.headers.forEach((v, k) => (headers[k.toLowerCase()] = v));
-  return { status: r.status, headers, text: await r.text() };
+  const bytes = await r.arrayBuffer();
+  return { status: r.status, headers, text: new TextDecoder().decode(bytes), bytes };
 };
 
 let mock, base, dbDir, fixtureInfo;
@@ -171,4 +172,31 @@ test("리더 주소: Calibre 해시 형식", () => {
   const q = core.bookReaderUrl("http://h", book, "My Lib").split("#")[1];
   const parsed = Object.fromEntries(q.replace(/\+/g, " ").split("&").map((p) => p.split("=").map(decodeURIComponent)));
   assert.deepEqual(parsed, { book_id: "7", fmt: "EPUB", library_id: "My Lib", mode: "read_book" });
+});
+
+test("웹 하이라이트 저장: 로그인하면 가능, 로그인 없는 서버는 기본 읽기 전용, 로컬 쓰기 허용하면 가능", async () => {
+  const st = await server().webHighlightStatus();
+  assert.deepEqual(st, { canSave: true, loggedIn: true });
+  const ro = await startMockServer({ auth: false });
+  const rw = await startMockServer({ auth: false, localWrite: true });
+  try {
+    const anon = (m) => new core.ServerSource(nodeFetcher, { baseUrl: `http://127.0.0.1:${m.port}` });
+    assert.deepEqual(await anon(ro).webHighlightStatus(), { canSave: false, loggedIn: false });
+    assert.deepEqual(await anon(rw).webHighlightStatus(), { canSave: true, loggedIn: false });
+  } finally {
+    ro.server.close();
+    rw.server.close();
+  }
+});
+
+test("서재 목록: 쪽 나누기(더 보기)와 표지", async () => {
+  const s = server();
+  const p1 = await s.browse("", 0, 1);
+  const p2 = await s.browse("", 1, 1);
+  assert.equal(p1.total, 2);
+  assert.deepEqual([p1.books[0].id, p2.books[0].id].sort(), [1, 2]);
+  const thumb = await s.thumbnail(2);
+  assert.deepEqual([...new Uint8Array(thumb)], [0xff, 0xd8, 0xff, 0xe0, 2]);
+  assert.ok(mock.log.some((u) => u.startsWith("/get/thumb/2_120_180/Calibre_Library")));
+  assert.equal(await s.thumbnail(99), null);
 });

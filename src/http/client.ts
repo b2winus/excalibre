@@ -13,6 +13,8 @@ export interface HttpResponse {
 	status: number;
 	headers: Record<string, string>; // 키는 소문자
 	text: string;
+	/** 본문 바이트 (표지 이미지 등) */
+	bytes?: ArrayBuffer;
 }
 export type Fetcher = (req: HttpRequest) => Promise<HttpResponse>;
 
