@@ -145,10 +145,21 @@ export default class ExCalibrePlugin extends Plugin {
 			if (!leaf) return null;
 			await leaf.setViewState({ type: READER_VIEW_TYPE, active: true });
 		}
-		await workspace.revealLeaf(leaf);
+		this.reveal(leaf);
 		const view = leaf.view instanceof ReaderView ? leaf.view : null;
 		if (view && url) await view.openUrl(url);
 		return view;
+	}
+
+	/**
+	 * 창을 앞으로 가져온다. Obsidian의 창 보이기 API는 1.7.2부터라서,
+	 * 1.5.0에서도 되는 방법으로: 접힌 오른쪽 사이드바면 펼치고, 그 창에 포커스.
+	 */
+	private reveal(leaf: WorkspaceLeaf) {
+		const { workspace } = this.app;
+		const side = workspace.rightSplit;
+		if (leaf.getRoot() === side && side.collapsed) side.expand();
+		workspace.setActiveLeaf(leaf, { focus: true });
 	}
 
 	/** 서버에서 책을 검색해 골라 바로 웹 리더로 연다 */
