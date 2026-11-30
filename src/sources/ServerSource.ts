@@ -63,6 +63,11 @@ export class ServerSource implements CalibreSource {
 		return { libraries: r.library_map ?? {}, defaultLibrary: r.default_library };
 	}
 
+	/** 실제로 쓰는 서재 ID (설정이 비어 있으면 서버 기본 서재) */
+	currentLibraryId(): Promise<string> {
+		return this.lib();
+	}
+
 	private async lib(): Promise<string> {
 		if (this.libraryId) return this.libraryId;
 		const info = await this.libraryInfo();

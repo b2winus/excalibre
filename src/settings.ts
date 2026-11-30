@@ -12,7 +12,10 @@ export interface ExCalibreSettings {
 	localLibraryPath: string;
 	localUserTypes: CalibreUserType[];
 	debugFolder: string;
+	readerLocation: ReaderLocation;
 }
+
+export type ReaderLocation = "split" | "tab" | "sidebar";
 
 export const DEFAULT_SETTINGS: ExCalibreSettings = {
 	sourceMode: "auto",
@@ -23,6 +26,7 @@ export const DEFAULT_SETTINGS: ExCalibreSettings = {
 	localLibraryPath: "",
 	localUserTypes: ["local", "web"],
 	debugFolder: "ExCalibre/_debug",
+	readerLocation: "split",
 };
 
 /** 설정 화면에서만 쓰는 가상 키 — localUserTypes 배열을 드롭다운 하나로 보여 준다 */
@@ -40,7 +44,7 @@ interface TextDef {
 }
 interface DropdownDef {
 	kind: "dropdown";
-	key: "sourceMode" | typeof USER_TYPES_KEY;
+	key: "sourceMode" | "readerLocation" | typeof USER_TYPES_KEY;
 	name: string;
 	desc: string;
 	options: Record<string, string>;
@@ -76,6 +80,18 @@ function layout(): GroupDef[] {
 					name: "가져오기 방식",
 					desc: "자동: 서버에 먼저 연결하고, 안 되면 데스크톱에서 로컬 DB를 읽습니다. 둘 다: 두 곳의 하이라이트를 합칩니다.",
 					options: sourceOptions,
+				},
+			],
+		},
+		{
+			heading: "책 열람",
+			rows: [
+				{
+					kind: "dropdown",
+					key: "readerLocation",
+					name: "열람 위치",
+					desc: "리본의 책 아이콘을 누르면 Calibre 서재가 열리는 곳. 휴대폰에서는 항상 새 탭으로 열립니다. Content Server가 켜져 있어야 합니다.",
+					options: { split: "분할 화면 (오른쪽)", tab: "새 탭", sidebar: "오른쪽 사이드바" },
 				},
 			],
 		},
@@ -178,6 +194,7 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 		const str = typeof value === "string" ? value : "";
 		if (key === USER_TYPES_KEY) s.localUserTypes = fromChoice(str as UserTypesChoice);
 		else if (key === "sourceMode") s.sourceMode = str as SourceMode;
+		else if (key === "readerLocation") s.readerLocation = str as ReaderLocation;
 		else if (key === "debugFolder") s.debugFolder = str.trim() || DEFAULT_SETTINGS.debugFolder;
 		else if (isTextKey(key)) s[key] = str.trim();
 	}

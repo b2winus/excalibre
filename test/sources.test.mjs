@@ -160,3 +160,15 @@ test("서버: 인증 없는 서버는 익명 사용자(*) 하이라이트만 —
     anon.server.close();
   }
 });
+
+test("리더 주소: Calibre 해시 형식", () => {
+  const book = { id: 7, title: "t", authors: [], formats: ["PDF", "EPUB"] };
+  assert.equal(core.libraryHomeUrl("http://h:8080/"), "http://h:8080/");
+  assert.equal(core.libraryHomeUrl("http://h:8080", "Calibre_Library"), "http://h:8080/#library_id=Calibre_Library");
+  assert.equal(core.bookReaderUrl("http://h:8080/", book, "My Lib"), "http://h:8080/#book_id=7&fmt=EPUB&library_id=My%20Lib&mode=read_book");
+  assert.equal(core.bookReaderUrl("http://h:8080", { ...book, formats: ["PDF"] }), "http://h:8080/#book_id=7&fmt=PDF&mode=read_book");
+  // Calibre의 parse_url_params 방식으로 다시 읽으면 원래 값이 나와야 함
+  const q = core.bookReaderUrl("http://h", book, "My Lib").split("#")[1];
+  const parsed = Object.fromEntries(q.replace(/\+/g, " ").split("&").map((p) => p.split("=").map(decodeURIComponent)));
+  assert.deepEqual(parsed, { book_id: "7", fmt: "EPUB", library_id: "My Lib", mode: "read_book" });
+});
