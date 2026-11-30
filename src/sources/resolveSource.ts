@@ -1,6 +1,7 @@
 import type { CalibreBook, CalibreHighlight, ConnectionReport } from "../models";
 import type { CalibreSource } from "./CalibreSource";
 import { mergeHighlights } from "./normalize";
+import { t } from "../i18n";
 
 export type SourceMode = "auto" | "server" | "local" | "both";
 
@@ -34,7 +35,7 @@ export async function resolveSource(
 	if (mode === "server") return { source: await tryOne(makeServer), reports };
 	if (mode === "local") {
 		if (!makeLocal) {
-			reports.push({ ok: false, source: "local", message: "로컬 DB 모드는 데스크톱에서만 쓸 수 있습니다." });
+			reports.push({ ok: false, source: "local", message: t("err.localDesktopOnly") });
 			return { source: null, reports };
 		}
 		return { source: await tryOne(makeLocal), reports };

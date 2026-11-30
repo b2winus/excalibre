@@ -2,6 +2,7 @@ import type { CalibreBook, CalibreHighlight, ConnectionReport, LibraryInfo } fro
 import { AuthClient, type Credentials, type Fetcher } from "../http/client";
 import { type CalibreSource, SourceError } from "./CalibreSource";
 import { normalizeHighlight } from "./normalize";
+import { t } from "../i18n";
 
 export interface ServerSourceOptions {
 	baseUrl: string; // 예: http://192.168.0.10:8080
@@ -46,17 +47,17 @@ export class ServerSource implements CalibreSource {
 			res = await this.http.get(this.base + path);
 		} catch {
 			throw new SourceError(
-				`서버에 연결할 수 없습니다 (${this.base})`,
-				"Calibre에서 '연결/공유 → 콘텐츠 서버 시작'이 켜져 있는지, 주소와 포트가 맞는지 확인하세요.",
+				t("err.cantConnect", { url: this.base }),
+				t("err.cantConnect.hint"),
 			);
 		}
-		if (res.status === 401) throw new SourceError("인증 실패 (401)", "설정의 사용자 이름/비밀번호를 확인하세요.");
-		if (res.status === 404) throw new SourceError(`찾을 수 없음 (404): ${path}`, "서재 ID가 맞는지 확인하세요.");
-		if (res.status >= 400) throw new SourceError(`서버 오류 ${res.status}: ${path}`);
+		if (res.status === 401) throw new SourceError(t("err.auth"), t("err.auth.hint"));
+		if (res.status === 404) throw new SourceError(t("err.notFound", { path }), t("err.notFound.hint"));
+		if (res.status >= 400) throw new SourceError(t("err.server", { status: res.status, path }));
 		try {
 			return JSON.parse(res.text) as T;
 		} catch {
-			throw new SourceError(`JSON이 아닌 응답: ${path}`, "주소가 Calibre 콘텐츠 서버가 맞는지 확인하세요.");
+			throw new SourceError(t("err.notJson", { path }), t("err.notJson.hint"));
 		}
 	}
 
@@ -111,7 +112,7 @@ export class ServerSource implements CalibreSource {
 		if (this.libraryId) return this.libraryId;
 		const info = await this.libraryInfo();
 		const id = info.defaultLibrary ?? Object.keys(info.libraries)[0];
-		if (!id) throw new SourceError("서버에 서재가 없습니다.");
+		if (!id) throw new SourceError(t("err.noLibrary"));
 		this.libraryId = id;
 		return id;
 	}
@@ -121,14 +122,14 @@ export class ServerSource implements CalibreSource {
 			const libraries = await this.libraryInfo();
 			const lib = this.libraryId ?? libraries.defaultLibrary ?? Object.keys(libraries.libraries)[0];
 			if (this.libraryId && !(this.libraryId in libraries.libraries)) {
-				return { ok: false, source: "server", message: `서재 '${this.libraryId}'가 서버에 없습니다.`, libraries };
+				return { ok: false, source: "server", message: t("test.noLibraryOnServer", { id: this.libraryId }), libraries };
 			}
 			this.libraryId = lib;
 			const s = await this.json<{ total_num: number }>(`/ajax/search/${enc(lib)}?num=0`);
 			return {
 				ok: true,
 				source: "server",
-				message: `서버 연결 성공 · 서재 '${libraries.libraries[lib] ?? lib}' · 책 ${s.total_num}권 · 사용자 ${this.user}`,
+				message: t("test.serverOk", { library: libraries.libraries[lib] ?? lib, n: s.total_num, user: this.user }),
 				libraries,
 				bookCount: s.total_num,
 			};
@@ -186,7 +187,7 @@ export class ServerSource implements CalibreSource {
 			out.push({
 				id,
 				uuid: b.uuid,
-				title: b.title ?? `(제목 없음 #${id})`,
+				title: b.title ?? t("err.untitled", { id }),
 				authors: b.authors ?? [],
 				isbn: b.identifiers?.isbn,
 				formats: (b.formats ?? []).map((f) => f.toUpperCase()),

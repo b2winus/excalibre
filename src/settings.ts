@@ -1,10 +1,15 @@
-import { type App, Platform, PluginSettingTab, Setting, type SettingDefinitionItem } from "obsidian";
+import { type App, Platform, PluginSettingTab, Setting, type SettingDefinitionItem, type TextComponent, requireApiVersion } from "obsidian";
 import type ExCalibrePlugin from "./main";
 import type { SourceMode } from "./sources/resolveSource";
 import type { CalibreUserType } from "./models";
 import { FolderSuggest } from "./ui/FolderSuggest";
+import { t } from "./i18n";
+
+export type ReaderLocation = "split" | "tab" | "sidebar";
+export type LanguageSetting = "auto" | "ko" | "en";
 
 export interface ExCalibreSettings {
+	language: LanguageSetting;
 	sourceMode: SourceMode;
 	serverUrl: string;
 	libraryId: string;
@@ -19,9 +24,8 @@ export interface ExCalibreSettings {
 	devTools: boolean;
 }
 
-export type ReaderLocation = "split" | "tab" | "sidebar";
-
 export const DEFAULT_SETTINGS: ExCalibreSettings = {
+	language: "auto",
 	sourceMode: "auto",
 	serverUrl: "http://localhost:8080",
 	libraryId: "",
@@ -40,7 +44,7 @@ export const DEFAULT_SETTINGS: ExCalibreSettings = {
 const USER_TYPES_KEY = "localUserTypesChoice";
 type UserTypesChoice = "both" | CalibreUserType;
 
-type TextKey = "serverUrl" | "libraryId" | "username" | "localLibraryPath" | "debugFolder";
+type TextKey = "serverUrl" | "libraryId" | "username" | "debugFolder";
 
 interface TextDef {
 	kind: "text";
@@ -51,14 +55,22 @@ interface TextDef {
 }
 interface DropdownDef {
 	kind: "dropdown";
-	key: "sourceMode" | "readerLocation" | typeof USER_TYPES_KEY;
+	key: "language" | "sourceMode" | "readerLocation" | typeof USER_TYPES_KEY;
 	name: string;
 	desc: string;
 	options: Record<string, string>;
 }
+/** vault 폴더 고르기 — 칸을 누르면 폴더 목록이 뜬다 */
 interface FolderDef {
 	kind: "folder";
 	key: "noteFolder";
+	name: string;
+	desc: string;
+	placeholder?: string;
+}
+/** 내 컴퓨터의 Calibre 서재 폴더 — 찾아보기(Finder) / 자동 찾기 버튼 */
+interface LibraryPathDef {
+	kind: "libraryPath";
 	name: string;
 	desc: string;
 	placeholder?: string;
@@ -81,7 +93,7 @@ interface PasswordDef {
 	name: string;
 	desc: string;
 }
-type RowDef = TextDef | DropdownDef | ToggleDef | FolderDef | PasswordDef | ButtonDef;
+type RowDef = TextDef | DropdownDef | ToggleDef | FolderDef | LibraryPathDef | PasswordDef | ButtonDef;
 interface GroupDef {
 	heading?: string;
 	desktopOnly?: boolean;
@@ -91,126 +103,96 @@ interface GroupDef {
 /**
  * 설정 항목 목록 — 1.13+의 선언형 설정(getSettingDefinitions)과
  * 예전 버전용 display()가 모두 이 목록 하나에서 만들어진다.
- * 순서: 자주 손대는 것 → 거의 안 손대는 것
+ * 순서: 자주 손대는 것 → 거의 안 손대는 것. 문구는 화면 언어를 따른다.
  */
 function layout(): GroupDef[] {
-	const sourceOptions: Record<string, string> = { auto: "자동 (추천)", server: "Calibre 서버" };
+	const sourceOptions: Record<string, string> = { auto: t("set.sourceMode.auto"), server: t("set.sourceMode.server") };
 	if (Platform.isDesktopApp) {
-		sourceOptions.local = "내 컴퓨터의 Calibre 서재 파일";
-		sourceOptions.both = "둘 다 합치기";
+		sourceOptions.local = t("set.sourceMode.local");
+		sourceOptions.both = t("set.sourceMode.both");
 	}
 	return [
 		{
-			heading: "Calibre 연결",
+			heading: t("set.group.language"),
 			rows: [
-				{
-					kind: "text",
-					key: "serverUrl",
-					name: "서버 주소",
-					desc: "Calibre에서 Connect/share → Start Content server를 누른 뒤 그 주소. 같은 컴퓨터면 보통 http://localhost:8080",
-					placeholder: "http://localhost:8080",
-				},
-				{
-					kind: "text",
-					key: "username",
-					name: "사용자 이름",
-					desc: "Calibre 서버에 로그인을 켰을 때만 입력하세요. 비워 두면 로그인 없이 연결합니다.",
-				},
-				{ kind: "password", name: "비밀번호", desc: "이 플러그인의 설정 파일(data.json)에 저장됩니다." },
-				{
-					kind: "button",
-					name: "연결 테스트",
-					desc: "Calibre에 연결되는지, 웹 리더에서 칠한 하이라이트가 Calibre에 저장되는지 확인합니다.",
-					text: "테스트",
-					run: (tab) => void tab.plugin.testConnection(),
-				},
-				{
-					kind: "text",
-					key: "libraryId",
-					name: "서재 ID",
-					desc: "Calibre 서재가 여러 개일 때만. 비우면 기본 서재를 씁니다.",
-				},
-			],
-		},
-		{
-			heading: "하이라이트",
-			rows: [
-				{
-					kind: "folder",
-					key: "noteFolder",
-					name: "저장 위치",
-					desc: "책마다 노트가 하나씩 만들어지는 vault 폴더. 없는 폴더는 처음 가져올 때 만들어집니다. 만든 노트는 옮겨도 계속 이어서 기록됩니다.",
-					placeholder: "ExCalibre",
-				},
-				{
-					kind: "toggle",
-					key: "autoSync",
-					name: "읽는 동안 자동 가져오기",
-					desc: "Calibre 서재 창에서 책을 읽는 동안, 새 하이라이트를 10초 안팎으로 노트에 바로 추가합니다.",
-				},
 				{
 					kind: "dropdown",
-					key: "sourceMode",
-					name: "하이라이트를 가져올 곳",
-					desc: "자동: Calibre 서버에서 가져오고, 서버가 꺼져 있으면 (데스크톱에서) 내 컴퓨터의 Calibre 서재 파일을 읽습니다.",
-					options: sourceOptions,
+					key: "language",
+					name: t("set.language"),
+					desc: t("set.language.desc"),
+					options: { auto: t("set.language.auto"), ko: "한국어", en: "English" },
 				},
 			],
 		},
 		{
-			heading: "책 읽기",
+			heading: t("set.group.connection"),
+			rows: [
+				{ kind: "text", key: "serverUrl", name: t("set.serverUrl"), desc: t("set.serverUrl.desc"), placeholder: "http://localhost:8080" },
+				{ kind: "text", key: "username", name: t("set.username"), desc: t("set.username.desc") },
+				{ kind: "password", name: t("set.password"), desc: t("set.password.desc") },
+				{
+					kind: "button",
+					name: t("set.test"),
+					desc: t("set.test.desc"),
+					text: t("set.test.button"),
+					run: (tab) => void tab.plugin.testConnection(),
+				},
+				{ kind: "text", key: "libraryId", name: t("set.libraryId"), desc: t("set.libraryId.desc") },
+			],
+		},
+		{
+			heading: t("set.group.highlights"),
+			rows: [
+				{ kind: "folder", key: "noteFolder", name: t("set.noteFolder"), desc: t("set.noteFolder.desc"), placeholder: "ExCalibre" },
+				{ kind: "toggle", key: "autoSync", name: t("set.autoSync"), desc: t("set.autoSync.desc") },
+				{ kind: "dropdown", key: "sourceMode", name: t("set.sourceMode"), desc: t("set.sourceMode.desc"), options: sourceOptions },
+			],
+		},
+		{
+			heading: t("set.group.reading"),
 			rows: [
 				{
 					kind: "dropdown",
 					key: "readerLocation",
-					name: "서재 창 위치",
-					desc: "리본의 책 아이콘을 누르면 열리는 곳. 휴대폰에서는 항상 새 탭으로 열립니다.",
-					options: { split: "분할 화면 (오른쪽)", tab: "새 탭", sidebar: "오른쪽 사이드바" },
+					name: t("set.readerLocation"),
+					desc: t("set.readerLocation.desc"),
+					options: {
+						split: t("set.readerLocation.split"),
+						tab: t("set.readerLocation.tab"),
+						sidebar: t("set.readerLocation.sidebar"),
+					},
 				},
 			],
 		},
 		{
-			heading: "내 컴퓨터의 Calibre 서재 (데스크톱)",
+			heading: t("set.group.local"),
 			desktopOnly: true,
 			rows: [
-				{
-					kind: "text",
-					key: "localLibraryPath",
-					name: "Calibre 서재 폴더",
-					desc: "metadata.db가 들어 있는 폴더. 설정하면 Calibre 데스크톱 뷰어에서 칠한 하이라이트도 가져옵니다. 읽기만 하고 절대 고치지 않습니다.",
-					placeholder: "~/Calibre Library",
-				},
+				{ kind: "libraryPath", name: t("set.localPath"), desc: t("set.localPath.desc"), placeholder: "~/Calibre Library" },
 				{
 					kind: "dropdown",
 					key: USER_TYPES_KEY,
-					name: "포함할 하이라이트",
-					desc: "Calibre 데스크톱 뷰어와 웹 리더의 하이라이트는 Calibre 안에서 따로 저장됩니다.",
-					options: { both: "둘 다", local: "데스크톱 뷰어만", web: "웹 리더만" },
+					name: t("set.userTypes"),
+					desc: t("set.userTypes.desc"),
+					options: { both: t("set.userTypes.both"), local: t("set.userTypes.local"), web: t("set.userTypes.web") },
 				},
 			],
 		},
 		{
-			heading: "개발자",
+			heading: t("set.group.dev"),
 			rows: [
-				{
-					kind: "toggle",
-					key: "devTools",
-					name: "개발자 도구",
-					desc: "명령 팔레트에 '하이라이트 원본 덤프'를 보여 줍니다. 문제를 알릴 때만 필요합니다.",
-				},
-				{
-					kind: "text",
-					key: "debugFolder",
-					name: "덤프 폴더",
-					desc: "원본 덤프 JSON을 저장하는 vault 폴더",
-				},
+				{ kind: "toggle", key: "devTools", name: t("set.devTools"), desc: t("set.devTools.desc") },
+				{ kind: "text", key: "debugFolder", name: t("set.debugFolder"), desc: t("set.debugFolder.desc") },
 			],
 		},
 	];
 }
 
 export class ExCalibreSettingTab extends PluginSettingTab {
-	constructor(app: App, readonly plugin: ExCalibrePlugin) {
+	constructor(
+		app: App,
+		readonly plugin: ExCalibrePlugin,
+	) {
 		super(app, plugin);
 	}
 
@@ -221,22 +203,23 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 			heading: g.heading,
 			visible: g.desktopOnly ? Platform.isDesktopApp : true,
 			items: g.rows.map((r): SettingDefinitionItem => {
-				if (r.kind === "password") {
-					return { name: r.name, desc: r.desc, render: (setting: Setting) => this.addPassword(setting) };
+				switch (r.kind) {
+					case "password":
+						return { name: r.name, desc: r.desc, render: (setting: Setting) => this.addPassword(setting) };
+					case "button":
+						return { name: r.name, desc: r.desc, render: (setting: Setting) => this.addButton(setting, r) };
+					case "folder":
+						// 기본 폴더 칸 대신 직접 그린다: 칸을 누르기만 해도 폴더 목록이 뜨게
+						return { name: r.name, desc: r.desc, render: (setting: Setting) => this.addFolder(setting, r) };
+					case "libraryPath":
+						return { name: r.name, desc: r.desc, render: (setting: Setting) => this.addLibraryPath(setting, r) };
+					case "toggle":
+						return { name: r.name, desc: r.desc, control: { type: "toggle", key: r.key } };
+					case "dropdown":
+						return { name: r.name, desc: r.desc, control: { type: "dropdown", key: r.key, options: r.options } };
+					default:
+						return { name: r.name, desc: r.desc, control: { type: "text", key: r.key, placeholder: r.placeholder } };
 				}
-				if (r.kind === "button") {
-					return { name: r.name, desc: r.desc, render: (setting: Setting) => this.addButton(setting, r) };
-				}
-				if (r.kind === "dropdown") {
-					return { name: r.name, desc: r.desc, control: { type: "dropdown", key: r.key, options: r.options } };
-				}
-				if (r.kind === "toggle") {
-					return { name: r.name, desc: r.desc, control: { type: "toggle", key: r.key } };
-				}
-				if (r.kind === "folder") {
-					return { name: r.name, desc: r.desc, control: { type: "folder", key: r.key, placeholder: r.placeholder } };
-				}
-				return { name: r.name, desc: r.desc, control: { type: "text", key: r.key, placeholder: r.placeholder } };
 			}),
 		})) as SettingDefinitionItem[];
 	}
@@ -250,6 +233,10 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 	async setControlValue(key: string, value: unknown): Promise<void> {
 		this.apply(key, value);
 		await this.plugin.saveSettings();
+		// 1.13+는 Obsidian이 선언형 설정을 그리므로 예전 방식으로 다시 그리지 않는다 (설정 창을 다시 열면 바뀜)
+		if (key === "language") this.plugin.onLanguageChanged(() => {
+			if (!requireApiVersion("1.13.0")) this.display();
+		});
 	}
 
 	/** 값 하나를 설정에 반영한다 (두 방식 공용) */
@@ -257,10 +244,12 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 		const s = this.plugin.settings;
 		const str = typeof value === "string" ? value : "";
 		if (key === USER_TYPES_KEY) s.localUserTypes = fromChoice(str as UserTypesChoice);
+		else if (key === "language") s.language = str as LanguageSetting;
 		else if (key === "sourceMode") s.sourceMode = str as SourceMode;
 		else if (key === "readerLocation") s.readerLocation = str as ReaderLocation;
 		else if (key === "debugFolder") s.debugFolder = str.trim() || DEFAULT_SETTINGS.debugFolder;
 		else if (key === "noteFolder") s.noteFolder = str.trim().replace(/^\/+|\/+$/g, "") || DEFAULT_SETTINGS.noteFolder;
+		else if (key === "localLibraryPath") s.localLibraryPath = str.trim();
 		else if (key === "autoSync") s.autoSync = value === true;
 		else if (key === "devTools") s.devTools = value === true;
 		else if (isTextKey(key)) s[key] = str.trim();
@@ -276,13 +265,47 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 	}
 
 	private addPassword(setting: Setting) {
-		setting.addText((t) => {
-			t.inputEl.type = "password";
-			t.setValue(this.plugin.settings.password).onChange(async (v) => {
+		setting.addText((text) => {
+			text.inputEl.type = "password";
+			text.setValue(this.plugin.settings.password).onChange(async (v) => {
 				this.plugin.settings.password = v;
 				await this.plugin.saveSettings();
 			});
 		});
+	}
+
+	private addFolder(setting: Setting, r: FolderDef) {
+		setting.addText((text) => {
+			if (r.placeholder) text.setPlaceholder(r.placeholder);
+			text.setValue(this.textValue(r.key)).onChange((v) => this.setControlValue(r.key, v));
+			new FolderSuggest(this.app, text.inputEl, (path) => void this.setControlValue(r.key, path));
+		});
+	}
+
+	private addLibraryPath(setting: Setting, r: LibraryPathDef) {
+		let field: TextComponent | null = null;
+		const set = async (path: string) => {
+			field?.setValue(path);
+			await this.setControlValue("localLibraryPath", path);
+			await this.plugin.confirmLocalLibrary();
+		};
+		setting.addText((text) => {
+			field = text;
+			if (r.placeholder) text.setPlaceholder(r.placeholder);
+			text.setValue(this.plugin.settings.localLibraryPath).onChange((v) => this.setControlValue("localLibraryPath", v));
+		});
+		setting.addButton((b) =>
+			b.setButtonText(t("set.localPath.browse")).onClick(async () => {
+				const path = await this.plugin.browseLocalLibrary();
+				if (path) await set(path);
+			}),
+		);
+		setting.addButton((b) =>
+			b.setButtonText(t("set.localPath.auto")).onClick(async () => {
+				const path = await this.plugin.findLocalLibrary();
+				if (path) await set(path);
+			}),
+		);
 	}
 
 	/** Obsidian 1.13 미만용 — getSettingDefinitions가 있으면 호출되지 않는다 */
@@ -294,32 +317,35 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 			if (g.heading) new Setting(containerEl).setName(g.heading).setHeading();
 			for (const r of g.rows) {
 				const setting = new Setting(containerEl).setName(r.name).setDesc(r.desc);
-				if (r.kind === "password") {
-					this.addPassword(setting);
-				} else if (r.kind === "button") {
-					this.addButton(setting, r);
-				} else if (r.kind === "folder") {
-					setting.addText((t) => {
-						if (r.placeholder) t.setPlaceholder(r.placeholder);
-						t.setValue(this.textValue(r.key)).onChange((v) => this.setControlValue(r.key, v));
-						new FolderSuggest(this.app, t.inputEl, (path) => void this.setControlValue(r.key, path));
-					});
-				} else if (r.kind === "toggle") {
-					setting.addToggle((t) =>
-						t.setValue(this.plugin.settings[r.key]).onChange((v) => this.setControlValue(r.key, v)),
-					);
-				} else if (r.kind === "dropdown") {
-					setting.addDropdown((d) =>
-						d
-							.addOptions(r.options)
-							.setValue(this.textValue(r.key))
-							.onChange((v) => this.setControlValue(r.key, v)),
-					);
-				} else {
-					setting.addText((t) => {
-						if (r.placeholder) t.setPlaceholder(r.placeholder);
-						t.setValue(this.textValue(r.key)).onChange((v) => this.setControlValue(r.key, v));
-					});
+				switch (r.kind) {
+					case "password":
+						this.addPassword(setting);
+						break;
+					case "button":
+						this.addButton(setting, r);
+						break;
+					case "folder":
+						this.addFolder(setting, r);
+						break;
+					case "libraryPath":
+						this.addLibraryPath(setting, r);
+						break;
+					case "toggle":
+						setting.addToggle((tg) => tg.setValue(this.plugin.settings[r.key]).onChange((v) => this.setControlValue(r.key, v)));
+						break;
+					case "dropdown":
+						setting.addDropdown((d) =>
+							d
+								.addOptions(r.options)
+								.setValue(this.textValue(r.key))
+								.onChange((v) => this.setControlValue(r.key, v)),
+						);
+						break;
+					default:
+						setting.addText((text) => {
+							if (r.placeholder) text.setPlaceholder(r.placeholder);
+							text.setValue(this.textValue(r.key)).onChange((v) => this.setControlValue(r.key, v));
+						});
 				}
 			}
 		}
@@ -327,7 +353,7 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 }
 
 function isTextKey(key: string): key is TextKey {
-	return ["serverUrl", "libraryId", "username", "localLibraryPath", "debugFolder"].includes(key);
+	return ["serverUrl", "libraryId", "username", "debugFolder"].includes(key);
 }
 
 function userTypesChoice(types: CalibreUserType[]): UserTypesChoice {

@@ -1,6 +1,7 @@
 import { type App, Modal, Notice, setIcon } from "obsidian";
 import type { BookHighlights } from "../sources/ServerSource";
 import type { NoteWriter } from "../notes/NoteWriter";
+import { t } from "../i18n";
 
 interface Row extends BookHighlights {
 	total: number;
@@ -40,7 +41,7 @@ export class ImportModal extends Modal {
 
 	onOpen() {
 		this.modalEl.addClass("excalibre-import-modal");
-		this.titleEl.setText("하이라이트 가져오기");
+		this.titleEl.setText(t("import.title"));
 		void this.load();
 	}
 
@@ -53,22 +54,22 @@ export class ImportModal extends Modal {
 		const { contentEl } = this;
 		contentEl.empty();
 		const progress = contentEl.createDiv({ cls: "excalibre-import-progress" });
-		const label = progress.createDiv({ text: "Calibre 서재에서 하이라이트를 찾는 중…" });
+		const label = progress.createDiv({ text: t("import.scanning") });
 		const bar = progress.createEl("progress", { attr: { max: "100", value: "0" } });
 
 		let found: BookHighlights[];
 		try {
 			found = await this.scan(
 				(done, total) => {
-					label.setText(`Calibre 서재에서 하이라이트를 찾는 중… 책 ${done} / ${total}`);
+					label.setText(t("import.scanningN", { done, total }));
 					bar.value = total ? Math.round((done / total) * 100) : 100;
 				},
 				() => this.cancelled,
 			);
 		} catch (e) {
 			progress.empty();
-			progress.createEl("p", { text: `하이라이트를 불러오지 못했습니다: ${e instanceof Error ? e.message : String(e)}` });
-			progress.createEl("p", { text: "명령 팔레트의 'ExCalibre: 연결 테스트'로 설정을 확인해 주세요.", cls: "setting-item-description" });
+			progress.createEl("p", { text: t("import.failed", { error: e instanceof Error ? e.message : String(e) }) });
+			progress.createEl("p", { text: t("import.failedHint"), cls: "setting-item-description" });
 			return;
 		}
 		if (this.cancelled) return;
@@ -98,10 +99,10 @@ export class ImportModal extends Modal {
 		if (!this.rows.length) {
 			const empty = contentEl.createDiv({ cls: "excalibre-import-empty" });
 			setIcon(empty.createDiv(), "highlighter");
-			empty.createEl("p", { text: "하이라이트가 있는 책이 없습니다." });
+			empty.createEl("p", { text: t("import.none") });
 			empty.createEl("p", {
 				cls: "setting-item-description",
-				text: "Calibre 리더에서 하이라이트를 만든 뒤 다시 열어 보세요. Calibre 데스크톱 뷰어에서 칠한 하이라이트는 설정에서 '내 컴퓨터의 Calibre 서재' 폴더를 지정하면 보입니다.",
+				text: t("import.noneHint"),
 			});
 			void this.emptyHint().then((hint) => {
 				if (hint) empty.createEl("p", { cls: "excalibre-import-hint", text: hint });
@@ -112,14 +113,14 @@ export class ImportModal extends Modal {
 		this.summaryEl = contentEl.createDiv({ cls: "excalibre-import-summary" });
 
 		const controls = contentEl.createDiv({ cls: "excalibre-import-controls" });
-		const search = controls.createEl("input", { type: "search", attr: { placeholder: "제목이나 저자로 찾기" } });
+		const search = controls.createEl("input", { type: "search", attr: { placeholder: t("import.search") } });
 		search.value = this.filter;
 		search.addEventListener("input", () => {
 			this.filter = search.value;
 			this.renderList();
 		});
 		const sort = controls.createEl("select", { cls: "dropdown" });
-		const sorts: Record<SortKey, string> = { fresh: "새 하이라이트 많은 순", total: "하이라이트 많은 순", recent: "최근 하이라이트 순", title: "제목 순" };
+		const sorts: Record<SortKey, string> = { fresh: t("import.sort.fresh"), total: t("import.sort.total"), recent: t("import.sort.recent"), title: t("import.sort.title") };
 		for (const [k, v] of Object.entries(sorts)) sort.createEl("option", { value: k, text: v });
 		sort.value = this.sort;
 		sort.addEventListener("change", () => {
@@ -128,20 +129,20 @@ export class ImportModal extends Modal {
 		});
 
 		const head = contentEl.createDiv({ cls: "excalibre-import-row excalibre-import-head" });
-		const all = head.createEl("input", { type: "checkbox", attr: { "aria-label": "보이는 책 모두 선택" } });
+		const all = head.createEl("input", { type: "checkbox", attr: { "aria-label": t("import.selectAll") } });
 		all.addEventListener("change", () => {
 			for (const r of this.visibleRows()) r.selected = all.checked;
 			this.renderList();
 		});
-		head.createDiv({ cls: "excalibre-import-title", text: "책" });
-		head.createDiv({ cls: "excalibre-import-num", text: "하이라이트" });
-		head.createDiv({ cls: "excalibre-import-num", text: "새로" });
+		head.createDiv({ cls: "excalibre-import-title", text: t("import.col.book") });
+		head.createDiv({ cls: "excalibre-import-num", text: t("import.col.total") });
+		head.createDiv({ cls: "excalibre-import-num", text: t("import.col.new") });
 		head.createDiv();
 
 		this.listEl = contentEl.createDiv({ cls: "excalibre-import-list" });
 
 		const footer = contentEl.createDiv({ cls: "modal-button-container" });
-		footer.createDiv({ cls: "excalibre-import-where", text: `저장 위치: ${this.noteFolder() || "ExCalibre"}/<책 제목>.md` });
+		footer.createDiv({ cls: "excalibre-import-where", text: t("import.where", { folder: this.noteFolder() || "ExCalibre" }) });
 		this.importBtn = footer.createEl("button", { cls: "mod-cta" });
 		this.importBtn.addEventListener("click", () => void this.importSelected());
 
@@ -171,12 +172,12 @@ export class ImportModal extends Modal {
 				r.selected = cb.checked;
 				this.updateSummary();
 			});
-			const t = row.createDiv({ cls: "excalibre-import-title" });
-			t.createDiv({ text: r.book.title });
-			t.createEl("small", { text: [r.book.authors.join(", "), r.hasNote ? "노트 있음" : "노트 없음"].filter(Boolean).join(" · ") });
+			const titleCell = row.createDiv({ cls: "excalibre-import-title" });
+			titleCell.createDiv({ text: r.book.title });
+			titleCell.createEl("small", { text: [r.book.authors.join(", "), r.hasNote ? t("import.hasNote") : t("import.noNote")].filter(Boolean).join(" · ") });
 			row.createDiv({ cls: "excalibre-import-num", text: String(r.total) });
 			row.createDiv({ cls: "excalibre-import-num excalibre-import-fresh", text: r.fresh ? `+${r.fresh}` : "✓" });
-			const open = row.createEl("button", { cls: "clickable-icon excalibre-import-open", attr: { "aria-label": "노트 열기" } });
+			const open = row.createEl("button", { cls: "clickable-icon excalibre-import-open", attr: { "aria-label": t("import.openNote") } });
 			setIcon(open, "file-text");
 			open.toggleVisibility(r.hasNote);
 			open.addEventListener("click", (evt) => {
@@ -202,11 +203,11 @@ export class ImportModal extends Modal {
 		const total = this.rows.reduce((n, r) => n + r.total, 0);
 		const fresh = this.rows.reduce((n, r) => n + r.fresh, 0);
 		this.summaryEl.setText(
-			`하이라이트 있는 책 ${this.rows.length}권 · 하이라이트 ${total}개 · 아직 안 가져온 것 ${fresh}개`,
+			t("import.summary", { books: this.rows.length, total, fresh }),
 		);
 		const sel = this.rows.filter((r) => r.selected);
 		const selFresh = sel.reduce((n, r) => n + r.fresh, 0);
-		this.importBtn.setText(sel.length ? `선택한 ${sel.length}권 가져오기 (새 하이라이트 ${selFresh}개)` : "가져올 책을 고르세요");
+		this.importBtn.setText(sel.length ? t("import.button", { books: sel.length, fresh: selFresh }) : t("import.pick"));
 		this.importBtn.disabled = this.busy || !sel.length || !selFresh;
 	}
 
@@ -218,7 +219,7 @@ export class ImportModal extends Modal {
 		let added = 0;
 		const failed: string[] = [];
 		for (const [i, r] of targets.entries()) {
-			this.importBtn.setText(`가져오는 중… ${i + 1} / ${targets.length}`);
+			this.importBtn.setText(t("import.importing", { i: i + 1, n: targets.length }));
 			this.importBtn.disabled = true;
 			try {
 				const w = await this.writer.write(r.book, r.highlights);
@@ -235,7 +236,7 @@ export class ImportModal extends Modal {
 		}
 		this.busy = false;
 		new Notice(
-			`ExCalibre: ${books}권에 하이라이트 ${added}개를 가져왔습니다.` + (failed.length ? ` 실패: ${failed.join(", ")}` : ""),
+			`ExCalibre: ${t("import.done", { books, n: added })}` + (failed.length ? t("import.doneFailed", { titles: failed.join(", ") }) : ""),
 			8000,
 		);
 		this.renderList();

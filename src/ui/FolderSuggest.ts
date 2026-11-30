@@ -4,6 +4,11 @@ import { AbstractInputSuggest, type App, TFolder } from "obsidian";
 export class FolderSuggest extends AbstractInputSuggest<TFolder> {
 	constructor(app: App, private input: HTMLInputElement, private onPick: (path: string) => void) {
 		super(app, input);
+		this.limit = 200;
+		// 칸을 누르기만 해도 폴더 목록이 바로 뜨게 (입력하면 좁혀짐)
+		const show = () => input.dispatchEvent(new Event("input"));
+		input.addEventListener("focus", show);
+		input.addEventListener("click", show);
 	}
 
 	getSuggestions(query: string): TFolder[] {
@@ -13,7 +18,7 @@ export class FolderSuggest extends AbstractInputSuggest<TFolder> {
 			.filter((f): f is TFolder => f instanceof TFolder && !f.isRoot())
 			.filter((f) => !q || f.path.toLowerCase().includes(q))
 			.sort((a, b) => a.path.localeCompare(b.path))
-			.slice(0, 50);
+			.slice(0, 200);
 	}
 
 	renderSuggestion(folder: TFolder, el: HTMLElement) {

@@ -2,6 +2,7 @@ import type { BookHighlights, ServerSource } from "../sources/ServerSource";
 import type { LocalDbSource } from "../sources/LocalDbSource";
 import type { SourceMode } from "../sources/resolveSource";
 import { mergeHighlights } from "../sources/normalize";
+import { t } from "../i18n";
 
 export interface ScanOptions {
 	mode: SourceMode;
@@ -17,10 +18,10 @@ export async function scanLibrary(o: ScanOptions): Promise<BookHighlights[]> {
 	let result: Map<number, BookHighlights>;
 
 	if (mode === "server") {
-		if (!server) throw new Error("Content Server 주소가 설정되지 않았습니다.");
+		if (!server) throw new Error(t("err.noServerUrl"));
 		result = await server.scanHighlights(onProgress, isCancelled);
 	} else if (mode === "local") {
-		if (!local) throw new Error("로컬 DB는 데스크톱에서 서재 폴더를 설정해야 쓸 수 있습니다.");
+		if (!local) throw new Error(t("err.noLocalPath"));
 		result = await local.scanHighlights(onProgress);
 	} else if (mode === "both") {
 		const [a, b] = await Promise.all([

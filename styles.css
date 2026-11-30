@@ -79,3 +79,4 @@
 .excalibre-reader-warning-head svg { width: var(--icon-s); height: var(--icon-s); color: var(--color-yellow); flex-shrink: 0; }
 .excalibre-reader-warning details { margin-top: var(--size-4-1); color: var(--text-muted); }
 .excalibre-reader-warning summary { cursor: pointer; color: var(--text-accent); }
+.excalibre-hidden { display: none; }

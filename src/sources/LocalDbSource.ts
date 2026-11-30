@@ -3,6 +3,7 @@ import type { CalibreBook, CalibreHighlight, CalibreUserType, ConnectionReport }
 import { type CalibreSource, SourceError } from "./CalibreSource";
 import { mergeHighlights, normalizeHighlight } from "./normalize";
 import type { BookHighlights } from "./ServerSource";
+import { t } from "../i18n";
 
 export interface LocalDbSourceOptions {
 	/** Calibre 서재 폴더 (metadata.db가 들어 있는 폴더) */
@@ -49,15 +50,15 @@ export class LocalDbSource implements CalibreSource {
 		}
 		this.dispose();
 		if (!this.opts.libraryPath.trim()) {
-			throw new SourceError("Calibre 서재 폴더가 설정되지 않았습니다.", "설정에서 metadata.db가 있는 폴더를 지정하세요.");
+			throw new SourceError(t("err.localNotSet"), t("err.localNotSet.hint"));
 		}
 		let bytes: Uint8Array;
 		try {
 			bytes = await this.deps.readDb(this.opts.libraryPath);
 		} catch {
 			throw new SourceError(
-				`metadata.db를 읽을 수 없습니다: ${this.opts.libraryPath}`,
-				"Calibre 서재 폴더 경로를 확인하세요 (예: ~/Calibre Library).",
+				t("err.localUnreadable", { path: this.opts.libraryPath }),
+				t("err.localUnreadable.hint"),
 			);
 		}
 		const SQL = await this.deps.loadSql();
@@ -66,7 +67,7 @@ export class LocalDbSource implements CalibreSource {
 			this.db.exec("SELECT count(*) FROM books");
 		} catch {
 			this.dispose();
-			throw new SourceError("Calibre 데이터베이스가 아니거나 손상된 파일입니다.");
+			throw new SourceError(t("err.localCorrupt"));
 		}
 		this.loadedAt = Date.now();
 		this.loadedMtime = this.deps.statDb ? await this.deps.statDb(this.opts.libraryPath).catch(() => -1) : -1;
@@ -91,14 +92,14 @@ export class LocalDbSource implements CalibreSource {
 			const [{ n }] = this.rows<{ n: number }>(db, "SELECT count(*) AS n FROM books");
 			const hasAnnot = this.rows(db, "SELECT name FROM sqlite_master WHERE type='table' AND name='annotations'").length > 0;
 			if (!hasAnnot) {
-				return { ok: false, source: "local", message: "annotations 테이블이 없습니다. Calibre 5.0 이상에서 만든 서재가 필요합니다." };
+				return { ok: false, source: "local", message: t("test.noAnnotTable") };
 			}
 			const counts = this.rows<{ user_type: string; user: string; n: number }>(
 				db,
 				"SELECT user_type, user, count(*) AS n FROM annotations WHERE annot_type='highlight' GROUP BY user_type, user",
 			);
-			const summary = counts.map((c) => `${c.user_type}/${c.user}: ${c.n}`).join(", ") || "하이라이트 없음";
-			return { ok: true, source: "local", message: `로컬 DB 연결 성공 · 책 ${n}권 · ${summary}`, bookCount: n };
+			const summary = counts.map((c) => `${c.user_type}/${c.user}: ${c.n}`).join(", ") || t("test.noHighlights");
+			return { ok: true, source: "local", message: t("test.localOk", { n, summary }), bookCount: n };
 		} catch (e) {
 			return { ok: false, source: "local", message: e instanceof SourceError ? `${e.message}${e.hint ? " — " + e.hint : ""}` : String(e) };
 		}

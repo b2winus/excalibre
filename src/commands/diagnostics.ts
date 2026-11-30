@@ -2,6 +2,7 @@ import { type App, Modal, Notice, TFile, normalizePath, setIcon } from "obsidian
 import type { CalibreBook, ConnectionReport } from "../models";
 import type { CalibreSource } from "../sources/CalibreSource";
 import { describe } from "../sources/ServerSource";
+import { t } from "../i18n";
 
 /** 연결 테스트 결과를 보여 주는 창 */
 export class ReportModal extends Modal {
@@ -10,24 +11,24 @@ export class ReportModal extends Modal {
 	}
 	onOpen() {
 		const { contentEl } = this;
-		contentEl.createEl("h3", { text: "ExCalibre 연결 테스트" });
+		contentEl.createEl("h3", { text: t("test.title") });
 		for (const r of this.reports) {
 			const p = contentEl.createEl("p");
 			const title = p.createEl("strong", { cls: "excalibre-report-title" });
 			setIcon(title.createSpan({ cls: "excalibre-report-icon" }), r.ok ? "check" : "x");
-			title.appendText(r.source === "server" ? "Content Server" : "로컬 DB");
+			title.appendText(r.source === "server" ? t("source.server") : t("source.local"));
 			p.createEl("br");
 			p.appendText(r.message);
 			if (r.libraries) {
 				p.createEl("br");
 				const libs = Object.entries(r.libraries.libraries)
-					.map(([id, name]) => `${id}${id === r.libraries?.defaultLibrary ? " (기본)" : ""}${name !== id ? ` = ${name}` : ""}`)
+					.map(([id, name]) => `${id}${id === r.libraries?.defaultLibrary ? t("test.default") : ""}${name !== id ? ` = ${name}` : ""}`)
 					.join(", ");
-				p.appendText(`서재: ${libs}`);
+				p.appendText(t("test.libraries", { list: libs }));
 			}
 		}
 		contentEl.createEl("p", {
-			text: this.chosen ? `사용할 소스: ${this.chosen.kind === "server" ? "Content Server" : "로컬 DB"}` : "사용할 수 있는 소스가 없습니다.",
+			text: this.chosen ? t("test.using", { source: this.chosen.kind === "server" ? t("source.server") : t("source.local") }) : t("test.nothing"),
 			cls: "mod-warning",
 		});
 	}
@@ -58,10 +59,10 @@ export async function dumpHighlights(app: App, source: CalibreSource, book: Cali
 		const existing = app.vault.getAbstractFileByPath(path);
 		if (existing instanceof TFile) await app.vault.modify(existing, text);
 		else await app.vault.create(path, text);
-		new Notice(`ExCalibre: 하이라이트 ${highlights.length}개 → ${path}`);
+		new Notice(`ExCalibre: ${t("dump.saved", { n: highlights.length, path })}`);
 		if (highlights.length === 0) {
 			new Notice(
-				"하이라이트가 0개입니다. 서버 방식은 웹 뷰어(로그인 사용자) 하이라이트만 받습니다. 데스크톱 뷰어 하이라이트는 로컬 DB 방식이나 뷰어의 '서버 사용자와 동기화' 설정이 필요합니다.",
+				t("dump.zero"),
 				12000,
 			);
 		}

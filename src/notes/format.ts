@@ -1,5 +1,6 @@
 import type { CalibreBook, CalibreHighlight } from "../models";
 import { compareReadingOrder } from "../sources/normalize";
+import { type Key, t } from "../i18n";
 
 /**
  * 독서 노트 모양 (Obsidian에 의존하지 않는 순수 함수 — 테스트 가능).
@@ -21,7 +22,6 @@ import { compareReadingOrder } from "../sources/normalize";
  */
 
 const MARKER_RE = /%% excalibre:([^\s%]+) %%/g;
-const NO_CHAPTER = "하이라이트";
 
 interface ColorStyle {
 	callout: string;
@@ -29,19 +29,23 @@ interface ColorStyle {
 }
 
 /** Calibre 기본 하이라이트 스타일 → 콜아웃 종류 */
-const COLORS: Record<string, ColorStyle> = {
-	yellow: { callout: "quote", label: "노랑" },
-	green: { callout: "tip", label: "초록" },
-	blue: { callout: "info", label: "파랑" },
-	red: { callout: "danger", label: "빨강" },
-	purple: { callout: "example", label: "보라" },
-	underline: { callout: "note", label: "밑줄" },
-	wavy: { callout: "note", label: "물결 밑줄" },
-	strikeout: { callout: "failure", label: "취소선" },
+const CALLOUTS: Record<string, string> = {
+	yellow: "quote",
+	green: "tip",
+	blue: "info",
+	red: "danger",
+	purple: "example",
+	underline: "note",
+	wavy: "note",
+	strikeout: "failure",
 };
 
+/** 색 이름은 화면 언어를 따른다 (노랑 / Yellow) */
 export function colorStyle(color?: string): ColorStyle {
-	return COLORS[color ?? "yellow"] ?? { callout: "note", label: color && color !== "custom" ? color : "사용자 정의" };
+	const c = color ?? "yellow";
+	const callout = CALLOUTS[c];
+	if (callout) return { callout, label: t(`color.${c}` as Key) };
+	return { callout: "note", label: color && color !== "custom" ? color : t("color.custom") };
 }
 
 /** 노트에 이미 들어 있는 하이라이트 uuid */
@@ -51,7 +55,7 @@ export function existingUuids(noteText: string): Set<string> {
 
 export function chapterHeading(h: CalibreHighlight): string {
 	const path = h.chapterPath.map((s) => s.replace(/\s+/g, " ").trim()).filter(Boolean);
-	return path.length ? path.join(" › ") : NO_CHAPTER;
+	return path.length ? path.join(" › ") : t("note.noChapter");
 }
 
 function quoteLines(text: string): string[] {
@@ -77,7 +81,7 @@ export function renderHighlight(h: CalibreHighlight): string {
 	const lines = [`> [!${callout}] ${date ? `${label} · ${date}` : label}`, ...quoteLines(h.text)];
 	if (h.notes) {
 		const note = quoteLines(h.notes);
-		note[0] = note[0].replace(/^> ?/, "> **메모:** ");
+		note[0] = note[0].replace(/^> ?/, `> **${t("note.memo")}:** `);
 		lines.push(">", ...note);
 	}
 	lines.push(`%% excalibre:${h.uuid} %%`);
@@ -157,6 +161,6 @@ export function safeFileName(title: string): string {
 			.replace(/[\\/:*?"<>|#^[\]]/g, " ")
 			.replace(/\s+/g, " ")
 			.trim()
-			.slice(0, 100) || "제목 없음"
+			.slice(0, 100) || t("note.untitled")
 	);
 }

@@ -2,6 +2,7 @@ import { type App, Notice, SuggestModal, debounce } from "obsidian";
 import type { CalibreBook } from "../models";
 import type { CalibreSource } from "../sources/CalibreSource";
 import { describe } from "../sources/ServerSource";
+import { t } from "../i18n";
 
 /** 책 제목/저자로 검색해서 하나를 고르는 창 */
 export class BookSuggestModal extends SuggestModal<CalibreBook> {
@@ -10,8 +11,8 @@ export class BookSuggestModal extends SuggestModal<CalibreBook> {
 
 	constructor(app: App, private source: CalibreSource, private onPick: (book: CalibreBook) => void) {
 		super(app);
-		this.setPlaceholder("Calibre 책 제목이나 저자로 검색");
-		this.emptyStateText = "검색 결과 없음";
+		this.setPlaceholder(t("pick.placeholder"));
+		this.emptyStateText = t("pick.empty");
 	}
 
 	private refresh = debounce(
@@ -40,7 +41,7 @@ export class BookSuggestModal extends SuggestModal<CalibreBook> {
 	renderSuggestion(book: CalibreBook, el: HTMLElement) {
 		el.addClass("excalibre-book-suggestion");
 		el.createDiv({ text: book.title });
-		el.createEl("small", { text: `${book.authors.join(", ")} · ${book.formats.join("/") || "포맷 없음"} · #${book.id}` });
+		el.createEl("small", { text: `${book.authors.join(", ")} · ${book.formats.join("/") || t("pick.noFormats")} · #${book.id}` });
 	}
 
 	onChooseSuggestion(book: CalibreBook) {

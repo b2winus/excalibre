@@ -4,6 +4,8 @@ import type { CalibreBook } from "../models";
 import type { ServerSource } from "../sources/ServerSource";
 import { describe } from "../sources/ServerSource";
 import { bookReaderUrl, trimBase } from "../reader/urls";
+import { t } from "../i18n";
+import { EXCALIBRE_ICON } from "./icon";
 
 export const READER_VIEW_TYPE = "excalibre-reader";
 
@@ -29,6 +31,8 @@ export class ReaderView extends ItemView {
 	private thumbUrls: string[] = [];
 
 	private backBtn!: HTMLElement;
+	private importBtn!: HTMLElement;
+	private browserBtn!: HTMLElement;
 	private titleEl!: HTMLElement;
 	private statusEl!: HTMLElement;
 	private warnEl!: HTMLElement;
@@ -43,10 +47,10 @@ export class ReaderView extends ItemView {
 		return READER_VIEW_TYPE;
 	}
 	getDisplayText() {
-		return this.mode === "book" && this.book ? this.book.title : "Calibre 서재";
+		return this.mode === "book" && this.book ? this.book.title : t("reader.title");
 	}
 	getIcon() {
-		return "book";
+		return EXCALIBRE_ICON;
 	}
 
 	/** 지금 읽고 있는 책 (서재 목록이면 null) */
@@ -90,6 +94,15 @@ export class ReaderView extends ItemView {
 		await super.setState(state, result);
 	}
 
+	/** 화면 언어를 바꿨을 때 — 읽던 책은 그대로 두고 문구만 바꾼다 */
+	relabel() {
+		this.backBtn.setAttr("aria-label", t("reader.back"));
+		this.importBtn.setAttr("aria-label", t("reader.import"));
+		this.browserBtn.setAttr("aria-label", t("reader.openInBrowser"));
+		if (this.mode === "library") void this.showLibrary();
+		void this.checkWebHighlights();
+	}
+
 	/** 도구 막대의 자동 가져오기 상태 */
 	setSyncStatus(text: string) {
 		this.statusEl?.setText(text);
@@ -102,11 +115,11 @@ export class ReaderView extends ItemView {
 			b.addEventListener("click", onClick);
 			return b;
 		};
-		this.backBtn = button("arrow-left", "서재로 돌아가기", () => void this.showLibrary());
+		this.backBtn = button("arrow-left", t("reader.back"), () => void this.showLibrary());
 		this.titleEl = bar.createSpan({ cls: "excalibre-reader-title" });
 		this.statusEl = bar.createSpan({ cls: "excalibre-reader-status" });
-		button("download", "하이라이트 가져오기", () => void this.plugin.importNow(this.currentBook));
-		button("external-link", "브라우저에서 열기", () => window.open(this.currentUrl()));
+		this.importBtn = button("download", t("reader.import"), () => void this.plugin.importNow(this.currentBook));
+		this.browserBtn = button("external-link", t("reader.openInBrowser"), () => window.open(this.currentUrl()));
 	}
 
 	private currentUrl(): string {
@@ -119,15 +132,12 @@ export class ReaderView extends ItemView {
 	async showLibrary() {
 		this.mode = "library";
 		this.backBtn.hide();
-		this.titleEl.setText("Calibre 서재");
+		this.titleEl.setText(t("reader.title"));
 		this.app.workspace.requestSaveLayout();
 
 		const server = this.server();
 		if (!server) {
-			this.showMessage("서버 주소가 없습니다", [
-				"설정 → ExCalibre → Calibre 연결에서 Content Server 주소를 넣어 주세요.",
-				"예: http://localhost:8080",
-			]);
+			this.showMessage(t("reader.noServer"), [t("reader.noServer.1"), t("reader.noServer.2")]);
 			return;
 		}
 		this.bodyEl.empty();
@@ -135,11 +145,11 @@ export class ReaderView extends ItemView {
 		const search = lib.createEl("input", {
 			type: "search",
 			cls: "excalibre-library-search",
-			attr: { placeholder: "제목이나 저자로 찾기" },
+			attr: { placeholder: t("reader.search") },
 		});
 		search.value = this.query;
 		const listEl = lib.createDiv({ cls: "excalibre-library-list" });
-		const more = lib.createEl("button", { cls: "excalibre-library-more", text: "더 보기" });
+		const more = lib.createEl("button", { cls: "excalibre-library-more" });
 		more.hide();
 
 		const load = async (reset: boolean) => {
@@ -155,19 +165,15 @@ export class ReaderView extends ItemView {
 				this.loaded.push(...page.books);
 				for (const b of page.books) this.renderBook(listEl, b);
 				if (!this.loaded.length) {
-					listEl.createDiv({ cls: "excalibre-library-empty", text: this.query ? "찾는 책이 없습니다." : "서재에 책이 없습니다." });
+					listEl.createDiv({ cls: "excalibre-library-empty", text: this.query ? t("reader.noResults") : t("reader.empty") });
 				}
 			} catch (e) {
-				this.showMessage("Calibre 서버에 연결할 수 없습니다", [
-					describe(e),
-					"Calibre에서 Connect/share → Start Content server를 눌러 서버를 켜 주세요.",
-					"휴대폰에서는 localhost 대신 Calibre가 켜진 컴퓨터의 IP 주소를 써야 합니다.",
-				]);
+				this.showMessage(t("reader.offline"), [describe(e), t("reader.offline.1"), t("reader.offline.2")]);
 				return;
 			}
 			more.disabled = false;
 			more.toggle(this.loaded.length < this.total);
-			more.setText(`더 보기 (${this.loaded.length} / ${this.total})`);
+			more.setText(t("reader.more", { n: this.loaded.length, total: this.total }));
 		};
 
 		search.addEventListener(
@@ -186,7 +192,7 @@ export class ReaderView extends ItemView {
 	}
 
 	private renderBook(listEl: HTMLElement, book: CalibreBook) {
-		const item = listEl.createDiv({ cls: "excalibre-library-item", attr: { "aria-label": `${book.title} 읽기` } });
+		const item = listEl.createDiv({ cls: "excalibre-library-item", attr: { "aria-label": t("reader.readBook", { title: book.title }) } });
 		const cover = item.createDiv({ cls: "excalibre-library-cover" });
 		setIcon(cover, "book");
 		const text = item.createDiv({ cls: "excalibre-library-text" });
@@ -215,7 +221,7 @@ export class ReaderView extends ItemView {
 	/** 책을 Calibre 웹 리더로 열고, 읽는 동안 하이라이트를 따라가게 한다 */
 	async openBook(book: CalibreBook) {
 		if (!book.formats.length) {
-			this.plugin.notify("이 책에는 읽을 수 있는 파일이 없습니다.");
+			this.plugin.notify(t("notice.noFormats"));
 			return;
 		}
 		const server = this.server();
@@ -229,7 +235,7 @@ export class ReaderView extends ItemView {
 		if (Platform.isMobileApp && this.plugin.settings.serverUrl.startsWith("http://")) {
 			this.bodyEl.createDiv({
 				cls: "excalibre-reader-hint",
-				text: "모바일 앱은 보안 정책 때문에 http:// 주소를 화면 안에 띄우지 못할 수 있습니다. 화면이 비어 있으면 https 주소를 쓰거나 '브라우저에서 열기'를 써 주세요.",
+				text: t("reader.mobileHttp"),
 			});
 		}
 		this.bodyEl.createEl("iframe", {
@@ -262,22 +268,22 @@ export class ReaderView extends ItemView {
 
 		const head = this.warnEl.createDiv({ cls: "excalibre-reader-warning-head" });
 		setIcon(head.createSpan(), "alert-triangle");
-		head.createSpan({ text: "이 Calibre 서버는 지금 읽기 전용이라, 여기서 칠한 하이라이트가 Calibre에 저장되지 않습니다." });
+		head.createSpan({ text: t("reader.readonly") });
 
 		const how = this.warnEl.createEl("details");
-		how.createEl("summary", { text: "해결 방법" });
+		how.createEl("summary", { text: t("reader.readonly.how") });
 		const ol = how.createEl("ol");
-		ol.createEl("li", { text: "Calibre → Preferences → Sharing over the net → Advanced 탭을 엽니다." });
-		const li = ol.createEl("li", { text: "다음 중 하나를 켭니다:" });
+		ol.createEl("li", { text: t("reader.readonly.step1") });
+		const li = ol.createEl("li", { text: t("reader.readonly.step2") });
 		const ul = li.createEl("ul");
-		ul.createEl("li", { text: "Obsidian과 Calibre가 같은 컴퓨터: 'Allow un-authenticated local connections to make changes'" });
-		ul.createEl("li", { text: "다른 기기(휴대폰 등): 'Allow un-authenticated connections from specific IP addresses to make changes'에 그 기기의 IP" });
-		ol.createEl("li", { text: "Calibre에서 서버를 껐다 켭니다 (Connect/share → Stop, 다시 Start)." });
+		ul.createEl("li", { text: t("reader.readonly.same") });
+		ul.createEl("li", { text: t("reader.readonly.other") });
+		ol.createEl("li", { text: t("reader.readonly.step3") });
 		how.createEl("p", {
 			cls: "setting-item-description",
-			text: "이미 칠한 하이라이트는 브라우저 안에 남아 있어서, 설정을 바꾼 뒤 그 책을 다시 열면 보통 Calibre로 올라갑니다.",
+			text: t("reader.readonly.note"),
 		});
-		const again = how.createEl("button", { text: "다시 확인" });
+		const again = how.createEl("button", { text: t("reader.readonly.recheck") });
 		again.addEventListener("click", () => void this.checkWebHighlights());
 	}
 
@@ -287,7 +293,7 @@ export class ReaderView extends ItemView {
 		setIcon(box.createDiv({ cls: "excalibre-reader-message-icon" }), "book-x");
 		box.createEl("h4", { text: title });
 		for (const l of lines) box.createEl("p", { text: l });
-		const retry = box.createEl("button", { text: "다시 시도", cls: "mod-cta" });
+		const retry = box.createEl("button", { text: t("reader.retry"), cls: "mod-cta" });
 		retry.addEventListener("click", () => {
 			void this.showLibrary();
 			void this.checkWebHighlights();

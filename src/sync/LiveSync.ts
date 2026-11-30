@@ -3,6 +3,7 @@ import type { ServerSource } from "../sources/ServerSource";
 import type { LocalDbSource } from "../sources/LocalDbSource";
 import type { SourceMode } from "../sources/resolveSource";
 import { mergeHighlights } from "../sources/normalize";
+import { t } from "../i18n";
 
 /** 노트 쓰기 결과 (Obsidian 쪽 NoteWriter가 돌려준다) */
 export interface SyncWrite {
@@ -152,10 +153,10 @@ export class LiveSync {
 		const local = this.deps.local();
 		switch (this.deps.mode()) {
 			case "server":
-				if (!server) throw new Error("Content Server 주소가 설정되지 않았습니다.");
+				if (!server) throw new Error(t("err.noServerUrl"));
 				return server.getHighlights(book);
 			case "local":
-				if (!local) throw new Error("로컬 DB는 데스크톱에서 서재 폴더를 설정해야 쓸 수 있습니다.");
+				if (!local) throw new Error(t("err.noLocalPath"));
 				return local.getHighlights(book);
 			case "both": {
 				const [a, b] = await Promise.all([
@@ -174,7 +175,7 @@ export class LiveSync {
 					}
 				}
 				if (local) return local.getHighlights(book);
-				throw new Error("설정된 가져오기 방식이 없습니다.");
+				throw new Error(t("err.noSource"));
 			}
 		}
 	}
