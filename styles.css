@@ -28,3 +28,28 @@
 .excalibre-reader-message h4 { color: var(--text-normal); }
 .excalibre-reader-message-icon svg { width: var(--icon-xl); height: var(--icon-xl); color: var(--text-faint); }
 .excalibre-reader-status { color: var(--text-muted); font-size: var(--font-ui-smaller); white-space: nowrap; }
+
+/* 하이라이트 미리 보고 가져오기 */
+.excalibre-import-modal { width: min(720px, 92vw); }
+.excalibre-import-progress { padding: var(--size-4-4) 0; color: var(--text-muted); }
+.excalibre-import-progress progress { width: 100%; margin-top: var(--size-4-2); }
+.excalibre-import-summary { color: var(--text-muted); margin-bottom: var(--size-4-3); }
+.excalibre-import-controls { display: flex; gap: var(--size-4-2); margin-bottom: var(--size-4-2); }
+.excalibre-import-controls input[type="search"] { flex: 1; }
+.excalibre-import-list { max-height: 50vh; overflow-y: auto; border-top: var(--border-width) solid var(--background-modifier-border); }
+.excalibre-import-row {
+	display: grid; grid-template-columns: auto 1fr 5.5em 4.5em; align-items: center; gap: var(--size-4-3);
+	padding: var(--size-4-2) var(--size-4-1); border-bottom: var(--border-width) solid var(--background-modifier-border); cursor: pointer;
+}
+.excalibre-import-row:hover { background: var(--background-modifier-hover); }
+.excalibre-import-head { cursor: default; font-size: var(--font-ui-smaller); color: var(--text-muted); border-bottom: none; }
+.excalibre-import-head:hover { background: none; }
+.excalibre-import-title { min-width: 0; }
+.excalibre-import-title > div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.excalibre-import-title small { color: var(--text-muted); }
+.excalibre-import-num { text-align: right; font-variant-numeric: tabular-nums; }
+.excalibre-import-fresh { color: var(--text-accent); font-weight: var(--font-semibold); }
+.excalibre-import-row.is-done .excalibre-import-fresh { color: var(--text-faint); font-weight: normal; }
+.excalibre-import-where { flex: 1; color: var(--text-faint); font-size: var(--font-ui-smaller); align-self: center; }
+.excalibre-import-empty { text-align: center; padding: var(--size-4-6); color: var(--text-muted); }
+.excalibre-import-empty svg { width: var(--icon-xl); height: var(--icon-xl); }

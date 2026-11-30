@@ -1,3 +1,5 @@
+// 플러그인 코드는 Obsidian처럼 window 타이머를 쓴다 — Node 테스트에서는 전역 객체로 대신한다
+(globalThis as { window?: unknown }).window ??= globalThis;
 export { md5 } from "../src/http/md5";
 export { AuthClient, parseDigestChallenge } from "../src/http/client";
 export { ServerSource } from "../src/sources/ServerSource";
@@ -15,3 +17,5 @@ export async function loadSql() {
 export { libraryHomeUrl, bookReaderUrl, pickReadableFormat } from "../src/reader/urls";
 export { mergeIntoNote, renderNewNote, renderHighlight, existingUuids, safeFileName } from "../src/notes/format";
 export { LiveSync } from "../src/sync/LiveSync";
+export { scanLibrary } from "../src/sync/scan";
+export { annotationKeys } from "../src/sources/ServerSource";

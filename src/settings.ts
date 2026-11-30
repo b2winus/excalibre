@@ -2,6 +2,7 @@ import { type App, Platform, PluginSettingTab, Setting, type SettingDefinitionIt
 import type ExCalibrePlugin from "./main";
 import type { SourceMode } from "./sources/resolveSource";
 import type { CalibreUserType } from "./models";
+import { FolderSuggest } from "./ui/FolderSuggest";
 
 export interface ExCalibreSettings {
 	sourceMode: SourceMode;
@@ -37,7 +38,7 @@ export const DEFAULT_SETTINGS: ExCalibreSettings = {
 const USER_TYPES_KEY = "localUserTypesChoice";
 type UserTypesChoice = "both" | CalibreUserType;
 
-type TextKey = "serverUrl" | "libraryId" | "username" | "localLibraryPath" | "debugFolder" | "noteFolder";
+type TextKey = "serverUrl" | "libraryId" | "username" | "localLibraryPath" | "debugFolder";
 
 interface TextDef {
 	kind: "text";
@@ -53,6 +54,13 @@ interface DropdownDef {
 	desc: string;
 	options: Record<string, string>;
 }
+interface FolderDef {
+	kind: "folder";
+	key: "noteFolder";
+	name: string;
+	desc: string;
+	placeholder?: string;
+}
 interface ToggleDef {
 	kind: "toggle";
 	key: "autoSync";
@@ -64,7 +72,7 @@ interface PasswordDef {
 	name: string;
 	desc: string;
 }
-type RowDef = TextDef | DropdownDef | ToggleDef | PasswordDef;
+type RowDef = TextDef | DropdownDef | ToggleDef | FolderDef | PasswordDef;
 interface GroupDef {
 	heading?: string;
 	desktopOnly?: boolean;
@@ -115,10 +123,10 @@ function layout(): GroupDef[] {
 					desc: "Calibre 서재 창이 열려 있으면 10초마다 확인해서, 지금 읽는 책의 새 하이라이트를 노트에 바로 추가합니다.",
 				},
 				{
-					kind: "text",
+					kind: "folder",
 					key: "noteFolder",
-					name: "노트 폴더",
-					desc: "책마다 노트가 하나씩 만들어지는 폴더. 만든 노트는 다른 폴더로 옮겨도 계속 이어서 씁니다.",
+					name: "하이라이트 저장 위치",
+					desc: "책마다 노트가 하나씩 만들어지는 vault 폴더입니다. 입력하면 폴더 목록에서 고를 수 있고, 없는 폴더는 처음 가져올 때 만들어집니다. 이미 만든 노트는 그 자리에 두어도(또는 옮겨도) 계속 이어서 기록됩니다.",
 					placeholder: "ExCalibre",
 				},
 			],
@@ -203,6 +211,9 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 				if (r.kind === "toggle") {
 					return { name: r.name, desc: r.desc, control: { type: "toggle", key: r.key } };
 				}
+				if (r.kind === "folder") {
+					return { name: r.name, desc: r.desc, control: { type: "folder", key: r.key, placeholder: r.placeholder } };
+				}
 				return { name: r.name, desc: r.desc, control: { type: "text", key: r.key, placeholder: r.placeholder } };
 			}),
 		})) as SettingDefinitionItem[];
@@ -227,7 +238,7 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 		else if (key === "sourceMode") s.sourceMode = str as SourceMode;
 		else if (key === "readerLocation") s.readerLocation = str as ReaderLocation;
 		else if (key === "debugFolder") s.debugFolder = str.trim() || DEFAULT_SETTINGS.debugFolder;
-		else if (key === "noteFolder") s.noteFolder = str.trim() || DEFAULT_SETTINGS.noteFolder;
+		else if (key === "noteFolder") s.noteFolder = str.trim().replace(/^\/+|\/+$/g, "") || DEFAULT_SETTINGS.noteFolder;
 		else if (key === "autoSync") s.autoSync = value === true;
 		else if (isTextKey(key)) s[key] = str.trim();
 	}
@@ -258,6 +269,12 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 				const setting = new Setting(containerEl).setName(r.name).setDesc(r.desc);
 				if (r.kind === "password") {
 					this.addPassword(setting);
+				} else if (r.kind === "folder") {
+					setting.addText((t) => {
+						if (r.placeholder) t.setPlaceholder(r.placeholder);
+						t.setValue(this.textValue(r.key)).onChange((v) => this.setControlValue(r.key, v));
+						new FolderSuggest(this.app, t.inputEl, (path) => void this.setControlValue(r.key, path));
+					});
 				} else if (r.kind === "toggle") {
 					setting.addToggle((t) =>
 						t.setValue(this.plugin.settings[r.key]).onChange((v) => this.setControlValue(r.key, v)),
@@ -281,7 +298,7 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 }
 
 function isTextKey(key: string): key is TextKey {
-	return ["serverUrl", "libraryId", "username", "localLibraryPath", "debugFolder", "noteFolder"].includes(key);
+	return ["serverUrl", "libraryId", "username", "localLibraryPath", "debugFolder"].includes(key);
 }
 
 function userTypesChoice(types: CalibreUserType[]): UserTypesChoice {

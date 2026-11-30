@@ -131,7 +131,7 @@ test("자동 모드: 서버가 꺼져 있으면 로컬 DB로", async () => {
 
 test("자동 모드: 모바일(로컬 없음)에서는 서버만", async () => {
   const res = await core.resolveSource("auto", () => server(), null);
-  assert.equal(res.source.kind, "server");
+  assert.equal(res.source?.kind, "server", JSON.stringify(res.reports));
   const bad = await core.resolveSource("local", () => server(), null);
   assert.equal(bad.source, null);
   assert.match(bad.reports[0].message, /데스크톱에서만/);

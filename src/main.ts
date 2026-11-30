@@ -11,6 +11,8 @@ import { describe } from "./sources/ServerSource";
 import { NoteWriter } from "./notes/NoteWriter";
 import { LiveSync, type SyncedBook } from "./sync/LiveSync";
 import type { CalibreBook } from "./models";
+import { ImportModal } from "./ui/ImportModal";
+import { scanLibrary } from "./sync/scan";
 
 /** 읽는 동안 하이라이트를 확인하는 간격 */
 const SYNC_INTERVAL_MS = 10_000;
@@ -62,6 +64,12 @@ export default class ExCalibrePlugin extends Plugin {
 		});
 
 		this.addCommand({
+			id: "preview-import",
+			name: "하이라이트 미리 보고 가져오기",
+			callback: () => this.openImportPreview(),
+		});
+
+		this.addCommand({
 			id: "import-highlights",
 			name: "책 하이라이트 가져오기",
 			callback: () => void this.pickAndImport(),
@@ -93,6 +101,12 @@ export default class ExCalibrePlugin extends Plugin {
 				.setTitle("책 골라서 열기")
 				.setIcon("search")
 				.onClick(() => void this.pickAndOpenBook()),
+		);
+		menu.addItem((item) =>
+			item
+				.setTitle("하이라이트 미리 보고 가져오기")
+				.setIcon("list-checks")
+				.onClick(() => this.openImportPreview()),
 		);
 		menu.addItem((item) =>
 			item
@@ -194,7 +208,8 @@ export default class ExCalibrePlugin extends Plugin {
 	async importNow() {
 		const active = await this.liveSync.activeBooks().catch(() => []);
 		if (!active.length) {
-			void this.pickAndImport();
+			// 지금 읽는 책을 모르면 서재 전체를 미리 보여 주고 고르게 한다
+			this.openImportPreview();
 			return;
 		}
 		const results: SyncedBook[] = [];
@@ -208,6 +223,23 @@ export default class ExCalibrePlugin extends Plugin {
 			}
 		}
 		this.reportSync(results, true);
+	}
+
+	/** 서재 전체의 하이라이트 개수를 미리 보고 골라서 가져오기 */
+	openImportPreview() {
+		new ImportModal(
+			this.app,
+			this.writer,
+			(onProgress, isCancelled) =>
+				scanLibrary({
+					mode: this.settings.sourceMode,
+					server: this.serverSource(),
+					local: this.localSource(),
+					onProgress,
+					isCancelled,
+				}),
+			() => this.settings.noteFolder,
+		).open();
 	}
 
 	/** 책을 골라 그 책의 하이라이트를 노트로 가져온다 */

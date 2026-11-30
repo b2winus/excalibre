@@ -1,0 +1,227 @@
+import { type App, Modal, Notice, setIcon } from "obsidian";
+import type { BookHighlights } from "../sources/ServerSource";
+import type { NoteWriter } from "../notes/NoteWriter";
+
+interface Row extends BookHighlights {
+	total: number;
+	fresh: number;
+	latestMs: number;
+	hasNote: boolean;
+	selected: boolean;
+	el?: HTMLElement;
+}
+
+type SortKey = "fresh" | "total" | "recent" | "title";
+
+/**
+ * 서재 전체에서 하이라이트가 있는 책과 개수를 미리 보여 주고, 골라서 가져온다.
+ *   제목 · 저자 | 하이라이트 12 | 새로 3 | 노트 있음
+ */
+export class ImportModal extends Modal {
+	private rows: Row[] = [];
+	private filter = "";
+	private sort: SortKey = "fresh";
+	private cancelled = false;
+	private busy = false;
+	private listEl!: HTMLElement;
+	private summaryEl!: HTMLElement;
+	private importBtn!: HTMLButtonElement;
+
+	constructor(
+		app: App,
+		private writer: NoteWriter,
+		private scan: (onProgress: (done: number, total: number) => void, isCancelled: () => boolean) => Promise<BookHighlights[]>,
+		private noteFolder: () => string,
+	) {
+		super(app);
+	}
+
+	onOpen() {
+		this.modalEl.addClass("excalibre-import-modal");
+		this.titleEl.setText("하이라이트 미리 보고 가져오기");
+		void this.load();
+	}
+
+	onClose() {
+		this.cancelled = true;
+		this.contentEl.empty();
+	}
+
+	private async load() {
+		const { contentEl } = this;
+		contentEl.empty();
+		const progress = contentEl.createDiv({ cls: "excalibre-import-progress" });
+		const label = progress.createDiv({ text: "Calibre 서재에서 하이라이트를 찾는 중…" });
+		const bar = progress.createEl("progress", { attr: { max: "100", value: "0" } });
+
+		let found: BookHighlights[];
+		try {
+			found = await this.scan(
+				(done, total) => {
+					label.setText(`Calibre 서재에서 하이라이트를 찾는 중… 책 ${done} / ${total}`);
+					bar.value = total ? Math.round((done / total) * 100) : 100;
+				},
+				() => this.cancelled,
+			);
+		} catch (e) {
+			progress.empty();
+			progress.createEl("p", { text: `하이라이트를 불러오지 못했습니다: ${e instanceof Error ? e.message : String(e)}` });
+			progress.createEl("p", { text: "명령 팔레트의 'ExCalibre: 연결 테스트'로 설정을 확인해 주세요.", cls: "setting-item-description" });
+			return;
+		}
+		if (this.cancelled) return;
+
+		this.rows = await Promise.all(
+			found.map(async (e): Promise<Row> => {
+				const have = await this.writer.importedUuids(e.book);
+				const fresh = e.highlights.filter((h) => !have.has(h.uuid)).length;
+				return {
+					...e,
+					total: e.highlights.length,
+					fresh,
+					latestMs: Math.max(0, ...e.highlights.map((h) => Date.parse(h.timestamp) || 0)),
+					hasNote: have.size > 0 || this.writer.findNote(e.book) !== null,
+					// 처음에는 아직 안 가져온 하이라이트가 있는 책만 골라 둔다
+					selected: fresh > 0,
+				};
+			}),
+		);
+		this.render();
+	}
+
+	private render() {
+		const { contentEl } = this;
+		contentEl.empty();
+
+		if (!this.rows.length) {
+			const empty = contentEl.createDiv({ cls: "excalibre-import-empty" });
+			setIcon(empty.createDiv(), "highlighter");
+			empty.createEl("p", { text: "하이라이트가 있는 책이 없습니다." });
+			empty.createEl("p", {
+				cls: "setting-item-description",
+				text: "Calibre 리더에서 하이라이트를 만든 뒤 다시 열어 보세요. 데스크톱 뷰어 하이라이트는 '로컬 DB' 방식에서 보입니다.",
+			});
+			return;
+		}
+
+		this.summaryEl = contentEl.createDiv({ cls: "excalibre-import-summary" });
+
+		const controls = contentEl.createDiv({ cls: "excalibre-import-controls" });
+		const search = controls.createEl("input", { type: "search", attr: { placeholder: "제목이나 저자로 찾기" } });
+		search.value = this.filter;
+		search.addEventListener("input", () => {
+			this.filter = search.value;
+			this.renderList();
+		});
+		const sort = controls.createEl("select", { cls: "dropdown" });
+		const sorts: Record<SortKey, string> = { fresh: "새 하이라이트 많은 순", total: "하이라이트 많은 순", recent: "최근 하이라이트 순", title: "제목 순" };
+		for (const [k, v] of Object.entries(sorts)) sort.createEl("option", { value: k, text: v });
+		sort.value = this.sort;
+		sort.addEventListener("change", () => {
+			this.sort = sort.value as SortKey;
+			this.renderList();
+		});
+
+		const head = contentEl.createDiv({ cls: "excalibre-import-row excalibre-import-head" });
+		const all = head.createEl("input", { type: "checkbox", attr: { "aria-label": "보이는 책 모두 선택" } });
+		all.addEventListener("change", () => {
+			for (const r of this.visibleRows()) r.selected = all.checked;
+			this.renderList();
+		});
+		head.createDiv({ cls: "excalibre-import-title", text: "책" });
+		head.createDiv({ cls: "excalibre-import-num", text: "하이라이트" });
+		head.createDiv({ cls: "excalibre-import-num", text: "새로" });
+
+		this.listEl = contentEl.createDiv({ cls: "excalibre-import-list" });
+
+		const footer = contentEl.createDiv({ cls: "modal-button-container" });
+		footer.createDiv({ cls: "excalibre-import-where", text: `저장 위치: ${this.noteFolder() || "ExCalibre"}/<책 제목>.md` });
+		this.importBtn = footer.createEl("button", { cls: "mod-cta" });
+		this.importBtn.addEventListener("click", () => void this.importSelected());
+
+		this.renderList();
+	}
+
+	private visibleRows(): Row[] {
+		const q = this.filter.trim().toLowerCase();
+		const rows = this.rows.filter((r) => !q || r.book.title.toLowerCase().includes(q) || r.book.authors.join(" ").toLowerCase().includes(q));
+		const by: Record<SortKey, (a: Row, b: Row) => number> = {
+			fresh: (a, b) => b.fresh - a.fresh || b.total - a.total,
+			total: (a, b) => b.total - a.total,
+			recent: (a, b) => b.latestMs - a.latestMs,
+			title: (a, b) => a.book.title.localeCompare(b.book.title),
+		};
+		return rows.sort(by[this.sort]);
+	}
+
+	private renderList() {
+		this.listEl.empty();
+		for (const r of this.visibleRows()) {
+			const row = this.listEl.createDiv({ cls: "excalibre-import-row" });
+			if (!r.fresh) row.addClass("is-done");
+			const cb = row.createEl("input", { type: "checkbox" });
+			cb.checked = r.selected;
+			cb.addEventListener("change", () => {
+				r.selected = cb.checked;
+				this.updateSummary();
+			});
+			const t = row.createDiv({ cls: "excalibre-import-title" });
+			t.createDiv({ text: r.book.title });
+			t.createEl("small", { text: [r.book.authors.join(", "), r.hasNote ? "노트 있음" : "노트 없음"].filter(Boolean).join(" · ") });
+			row.createDiv({ cls: "excalibre-import-num", text: String(r.total) });
+			row.createDiv({ cls: "excalibre-import-num excalibre-import-fresh", text: r.fresh ? `+${r.fresh}` : "✓" });
+			// 줄 아무 데나 눌러도 선택
+			row.addEventListener("click", (evt) => {
+				if (evt.target === cb) return;
+				cb.checked = !cb.checked;
+				r.selected = cb.checked;
+				this.updateSummary();
+			});
+			r.el = row;
+		}
+		this.updateSummary();
+	}
+
+	private updateSummary() {
+		const total = this.rows.reduce((n, r) => n + r.total, 0);
+		const fresh = this.rows.reduce((n, r) => n + r.fresh, 0);
+		this.summaryEl.setText(
+			`하이라이트 있는 책 ${this.rows.length}권 · 하이라이트 ${total}개 · 아직 안 가져온 것 ${fresh}개`,
+		);
+		const sel = this.rows.filter((r) => r.selected);
+		const selFresh = sel.reduce((n, r) => n + r.fresh, 0);
+		this.importBtn.setText(sel.length ? `선택한 ${sel.length}권 가져오기 (새 하이라이트 ${selFresh}개)` : "가져올 책을 고르세요");
+		this.importBtn.disabled = this.busy || !sel.length || !selFresh;
+	}
+
+	private async importSelected() {
+		const targets = this.rows.filter((r) => r.selected && r.fresh > 0);
+		if (!targets.length || this.busy) return;
+		this.busy = true;
+		let books = 0;
+		let added = 0;
+		const failed: string[] = [];
+		for (const [i, r] of targets.entries()) {
+			this.importBtn.setText(`가져오는 중… ${i + 1} / ${targets.length}`);
+			this.importBtn.disabled = true;
+			try {
+				const w = await this.writer.write(r.book, r.highlights);
+				if (w) {
+					books++;
+					added += w.added.length;
+				}
+				r.fresh = 0;
+				r.hasNote = true;
+				r.selected = false;
+			} catch {
+				failed.push(r.book.title);
+			}
+		}
+		this.busy = false;
+		new Notice(
+			`ExCalibre: ${books}권에 하이라이트 ${added}개를 가져왔습니다.` + (failed.length ? ` 실패: ${failed.join(", ")}` : ""),
+			8000,
+		);
+		this.renderList();
+	}
+}

@@ -2,6 +2,7 @@ import type { Database, SqlJsStatic } from "sql.js";
 import type { CalibreBook, CalibreHighlight, CalibreUserType, ConnectionReport } from "../models";
 import { type CalibreSource, SourceError } from "./CalibreSource";
 import { mergeHighlights, normalizeHighlight } from "./normalize";
+import type { BookHighlights } from "./ServerSource";
 
 export interface LocalDbSourceOptions {
 	/** Calibre 서재 폴더 (metadata.db가 들어 있는 폴더) */
@@ -168,6 +169,39 @@ export class LocalDbSource implements CalibreSource {
 		}
 		// 데스크톱 뷰어가 서버 사용자와 동기화하면 같은 uuid가 local/web 두 줄로 저장된다
 		return mergeHighlights(out);
+	}
+
+	/** 서재 전체에서 하이라이트가 있는 책 (쿼리 한 번) */
+	async scanHighlights(onProgress?: (done: number, total: number) => void): Promise<Map<number, BookHighlights>> {
+		const db = await this.open();
+		const types = this.opts.userTypes?.length ? this.opts.userTypes : (["local", "web"] as CalibreUserType[]);
+		const rows = this.rows<{ book: number; format: string; user_type: string; user: string; annot_data: string }>(
+			db,
+			`SELECT book, format, user_type, user, annot_data FROM annotations
+			 WHERE annot_type = 'highlight' AND user_type IN (${types.map(() => "?").join(",")})`,
+			types,
+		);
+		const grouped = new Map<number, CalibreHighlight[]>();
+		for (const r of rows) {
+			const h = normalizeHighlight(safeParse(r.annot_data), {
+				bookId: r.book,
+				format: r.format,
+				source: "local",
+				userType: r.user_type === "web" ? "web" : "local",
+				user: r.user,
+			});
+			if (!h) continue;
+			if (!grouped.has(r.book)) grouped.set(r.book, []);
+			grouped.get(r.book)!.push(h);
+		}
+		const out = new Map<number, BookHighlights>();
+		let done = 0;
+		for (const [id, hs] of grouped) {
+			const book = this.bookById(db, id);
+			if (book) out.set(id, { book, highlights: mergeHighlights(hs) });
+			onProgress?.(++done, grouped.size);
+		}
+		return out;
 	}
 
 	/**

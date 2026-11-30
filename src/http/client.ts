@@ -34,15 +34,26 @@ export class AuthClient {
 	constructor(private fetcher: Fetcher, private creds: Credentials | null) {}
 
 	async get(url: string): Promise<HttpResponse> {
-		let res = await this.fetcher({ url, method: "GET", headers: this.authHeader("GET", url) });
+		let res = await this.send(url);
 		if (res.status === 401 && this.creds) {
 			const www = res.headers["www-authenticate"] ?? "";
 			this.learn(www);
-			if (this.scheme !== "none") {
-				res = await this.fetcher({ url, method: "GET", headers: this.authHeader("GET", url) });
-			}
+			if (this.scheme !== "none") res = await this.send(url);
 		}
 		return res;
+	}
+
+	/**
+	 * GET은 다시 보내도 안전하므로, 연결 오류면 한 번만 다시 시도한다.
+	 * (서버가 쉬고 있던 연결을 닫는 순간 그 연결을 재사용하면 '연결 끊김'이 나는 경우가 있다)
+	 */
+	private async send(url: string): Promise<HttpResponse> {
+		try {
+			return await this.fetcher({ url, method: "GET", headers: this.authHeader("GET", url) });
+		} catch {
+			await sleep(300);
+			return this.fetcher({ url, method: "GET", headers: this.authHeader("GET", url) });
+		}
 	}
 
 	private learn(www: string) {
@@ -118,4 +129,8 @@ function randomHex(n: number): string {
 	const arr = new Uint8Array(n / 2);
 	crypto.getRandomValues(arr);
 	return [...arr].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function sleep(ms: number): Promise<void> {
+	return new Promise((r) => window.setTimeout(r, ms));
 }

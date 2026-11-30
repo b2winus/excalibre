@@ -159,23 +159,71 @@ export class ServerSource implements CalibreSource {
 
 	async getRawAnnotations(book: CalibreBook): Promise<unknown> {
 		const lib = await this.lib();
-		if (!book.formats.length) return {};
-		const which = book.formats.map((f) => `${book.id}-${f}`).join("_");
+		const which = annotationKeys([book]);
+		if (!which) return {};
 		return this.json<Record<string, RawAnnotEntry>>(`/book-get-annotations/${enc(lib)}/${which}`);
 	}
 
 	async getHighlights(book: CalibreBook): Promise<CalibreHighlight[]> {
 		const raw = (await this.getRawAnnotations(book)) as Record<string, RawAnnotEntry>;
-		const out: CalibreHighlight[] = [];
+		return this.parseAnnotations(raw).get(book.id) ?? [];
+	}
+
+	private parseAnnotations(raw: Record<string, RawAnnotEntry>): Map<number, CalibreHighlight[]> {
+		const out = new Map<number, CalibreHighlight[]>();
 		for (const [key, entry] of Object.entries(raw)) {
-			const format = key.split(":")[1] ?? "";
+			const [idStr, format = ""] = key.split(":");
+			const bookId = Number(idStr);
 			for (const a of entry?.annotations_map?.highlight ?? []) {
-				const h = normalizeHighlight(a, { bookId: book.id, format, source: "server", userType: "web", user: this.user });
-				if (h) out.push(h);
+				const h = normalizeHighlight(a, { bookId, format, source: "server", userType: "web", user: this.user });
+				if (!h) continue;
+				if (!out.has(bookId)) out.set(bookId, []);
+				out.get(bookId)!.push(h);
 			}
 		}
 		return out;
 	}
+
+	/**
+	 * 서재 전체에서 하이라이트가 있는 책을 찾는다.
+	 * Calibre에는 "하이라이트 있는 책 목록"을 주는 API가 없어서, 책 50권씩 묶어
+	 * 메타데이터 1번 + 하이라이트 1번 요청한다 (1000권이면 요청 약 40번).
+	 */
+	async scanHighlights(onProgress?: (done: number, total: number) => void, isCancelled?: () => boolean): Promise<Map<number, BookHighlights>> {
+		const lib = await this.lib();
+		const all = await this.json<{ book_ids: number[] }>(`/ajax/search/${enc(lib)}?num=1000000&sort=id&sort_order=asc`);
+		const ids = all.book_ids ?? [];
+		const out = new Map<number, BookHighlights>();
+		const BATCH = 50;
+		for (let i = 0; i < ids.length; i += BATCH) {
+			if (isCancelled?.()) break;
+			const books = await this.fetchBooks(lib, ids.slice(i, i + BATCH));
+			const which = annotationKeys(books);
+			if (which) {
+				const raw = await this.json<Record<string, RawAnnotEntry>>(`/book-get-annotations/${enc(lib)}/${which}`);
+				for (const [bookId, hs] of this.parseAnnotations(raw)) {
+					const book = books.find((b) => b.id === bookId);
+					if (book && hs.length) out.set(bookId, { book, highlights: hs });
+				}
+			}
+			onProgress?.(Math.min(i + BATCH, ids.length), ids.length);
+		}
+		return out;
+	}
+}
+
+export interface BookHighlights {
+	book: CalibreBook;
+	highlights: CalibreHighlight[];
+}
+
+/**
+ * book-get-annotations 요청용 "1-EPUB_2-PDF" 문자열.
+ * Calibre가 '_'로 쪼개므로 ORIGINAL_EPUB 같은 포맷은 넣으면 요청이 깨진다 (calibre/srv/books.py).
+ * 웹 리더는 그런 백업 포맷을 열지 않으니 빼도 하이라이트가 빠지지 않는다.
+ */
+export function annotationKeys(books: CalibreBook[]): string {
+	return books.flatMap((b) => b.formats.filter((f) => !f.includes("_") && !f.includes("-")).map((f) => `${b.id}-${f}`)).join("_");
 }
 
 export interface RecentlyRead {

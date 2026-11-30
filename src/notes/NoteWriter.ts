@@ -41,6 +41,12 @@ export class NoteWriter {
 		return null;
 	}
 
+	/** 이 책의 노트에 이미 들어간 하이라이트 uuid (노트가 없으면 빈 집합) */
+	async importedUuids(book: CalibreBook): Promise<Set<string>> {
+		const f = this.findNote(book);
+		return f ? existingUuids(await this.app.vault.cachedRead(f)) : new Set();
+	}
+
 	/** 새 하이라이트가 있을 때만 노트를 만들거나 고친다 */
 	async write(book: CalibreBook, highlights: CalibreHighlight[]): Promise<WriteResult | null> {
 		if (!highlights.length) return null;
