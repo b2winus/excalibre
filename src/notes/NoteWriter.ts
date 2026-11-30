@@ -1,6 +1,6 @@
 import { type App, TFile, normalizePath } from "obsidian";
 import type { CalibreBook, CalibreHighlight } from "../models";
-import { existingUuids, mergeIntoNote, renderNewNote, safeFileName } from "./format";
+import { type LinkFor, existingUuids, mergeIntoNote, renderNewNote, safeFileName } from "./format";
 
 export interface WriteResult {
 	file: TFile;
@@ -16,7 +16,12 @@ export class NoteWriter {
 	/** 방금 만든 노트는 메타데이터 색인에 늦게 잡히므로 직접 기억해 둔다 (중복 노트 방지) */
 	private known = new Map<string, string>();
 
-	constructor(private app: App, private folder: () => string) {}
+	constructor(
+		private app: App,
+		private folder: () => string,
+		/** 하이라이트마다 붙일 "책에서 보기" 링크 (설정에 따라 없을 수도) */
+		private linkFor: () => LinkFor | undefined = () => undefined,
+	) {}
 
 	private key(book: CalibreBook) {
 		return book.uuid ? `uuid:${book.uuid}` : `id:${book.id}`;
@@ -52,19 +57,21 @@ export class NoteWriter {
 		if (!highlights.length) return null;
 		const existing = this.findNote(book);
 		if (existing) {
-			// 먼저 읽어 보고 새것이 없으면 파일을 건드리지 않는다 (10초마다 확인해도 노트가 계속 수정되지 않게)
-			const have = existingUuids(await this.app.vault.cachedRead(existing));
-			if (highlights.every((h) => have.has(h.uuid))) return null;
+			// 먼저 읽어 보고 바뀔 게 없으면 파일을 건드리지 않는다 (10초마다 확인해도 노트가 계속 수정되지 않게)
+			const linkFor = this.linkFor();
+			const current = await this.app.vault.cachedRead(existing);
+			if (mergeIntoNote(current, highlights, linkFor).text === current) return null;
 			let added: CalibreHighlight[] = [];
 			await this.app.vault.process(existing, (text) => {
-				const r = mergeIntoNote(text, highlights);
+				const r = mergeIntoNote(text, highlights, linkFor);
 				added = r.added;
 				return r.text;
 			});
+			// 링크만 새로 붙은 경우는 조용히 (알림 없이) 끝낸다
 			return added.length ? { file: existing, added, created: false } : null;
 		}
 
-		const { text, added } = renderNewNote(book, highlights);
+		const { text, added } = renderNewNote(book, highlights, this.linkFor());
 		const dir = normalizePath(this.folder() || "ExCalibre");
 		if (!this.app.vault.getAbstractFileByPath(dir)) await this.app.vault.createFolder(dir).catch(() => undefined);
 		let path = normalizePath(`${dir}/${safeFileName(book.title)}.md`);

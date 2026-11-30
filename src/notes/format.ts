@@ -74,11 +74,20 @@ function dateOf(iso: string): string {
 	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
+/** 하이라이트에 붙일 "책에서 보기" 링크 주소 (없으면 링크 없음) */
+export type LinkFor = (h: CalibreHighlight) => string | undefined;
+
+function linkText(url: string): string {
+	return `[${t("note.openInBook")}](${url})`;
+}
+
 /** 하이라이트 한 개 → 콜아웃 블록 */
-export function renderHighlight(h: CalibreHighlight): string {
+export function renderHighlight(h: CalibreHighlight, linkFor?: LinkFor): string {
 	const { callout, label } = colorStyle(h.color);
 	const date = dateOf(h.timestamp);
-	const lines = [`> [!${callout}] ${date ? `${label} · ${date}` : label}`, ...quoteLines(h.text)];
+	const url = linkFor?.(h);
+	const title = [date ? `${label} · ${date}` : label, url ? linkText(url) : ""].filter(Boolean).join(" · ");
+	const lines = [`> [!${callout}] ${title}`, ...quoteLines(h.text)];
 	if (h.notes) {
 		const note = quoteLines(h.notes);
 		note[0] = note[0].replace(/^> ?/, `> **${t("note.memo")}:** `);
@@ -86,6 +95,33 @@ export function renderHighlight(h: CalibreHighlight): string {
 	}
 	lines.push(`%% excalibre:${h.uuid} %%`);
 	return lines.join("\n");
+}
+
+/**
+ * 이미 들어 있는 하이라이트 중 링크가 없는 것에 "책에서 보기"를 붙인다.
+ * ExCalibre가 만든 콜아웃 제목 줄(표시 줄 바로 위의 "> [!종류]" 줄)만 건드리고, 사용자가 쓴 글은 그대로 둔다.
+ */
+function addMissingLinks(lines: string[], highlights: CalibreHighlight[], linkFor: LinkFor): number {
+	const byUuid = new Map(highlights.map((h) => [h.uuid, h]));
+	let changed = 0;
+	for (let i = 0; i < lines.length; i++) {
+		const m = /^%% excalibre:([^\s%]+) %%$/.exec(lines[i].trim());
+		if (!m) continue;
+		const h = byUuid.get(m[1]);
+		const url = h && linkFor(h);
+		if (!url) continue;
+		for (let j = i - 1; j >= 0 && j > i - 400; j--) {
+			if (/^%% excalibre:/.test(lines[j].trim())) break; // 이전 블록까지 올라가면 멈춤
+			if (/^> \[![a-z]+\]/.test(lines[j])) {
+				if (!lines[j].includes("](")) {
+					lines[j] = `${lines[j]} · ${linkText(url)}`;
+					changed++;
+				}
+				break;
+			}
+		}
+	}
+	return changed;
 }
 
 function yamlString(s: string): string {
@@ -114,10 +150,12 @@ export interface MergeResult {
  *  - 같은 챕터 제목(## …)이 있으면 그 절의 끝에, 없으면 노트 끝에 새 제목과 함께 추가
  *  - 사용자가 쓴 내용은 한 글자도 바꾸지 않는다 (추가만 한다)
  */
-export function mergeIntoNote(noteText: string, highlights: CalibreHighlight[]): MergeResult {
+export function mergeIntoNote(noteText: string, highlights: CalibreHighlight[], linkFor?: LinkFor): MergeResult {
 	const have = existingUuids(noteText);
 	const fresh = highlights.filter((h) => !have.has(h.uuid)).sort(compareReadingOrder);
-	if (!fresh.length) return { text: noteText, added: [] };
+	let lines = noteText.replace(/\r\n?/g, "\n").split("\n");
+	const linked = linkFor ? addMissingLinks(lines, highlights, linkFor) : 0;
+	if (!fresh.length) return { text: linked ? lines.join("\n") : noteText, added: [] };
 
 	// 챕터별로 묶기 (읽는 순서 유지)
 	const groups = new Map<string, CalibreHighlight[]>();
@@ -127,9 +165,8 @@ export function mergeIntoNote(noteText: string, highlights: CalibreHighlight[]):
 		groups.get(key)!.push(h);
 	}
 
-	let lines = noteText.replace(/\r\n?/g, "\n").split("\n");
 	for (const [heading, hs] of groups) {
-		const blocks = hs.map(renderHighlight).join("\n\n").split("\n");
+		const blocks = hs.map((h) => renderHighlight(h, linkFor)).join("\n\n").split("\n");
 		const at = lines.findIndex((l) => l.trim() === `## ${heading}`);
 		if (at >= 0) {
 			// 다음 같은 수준 이상의 제목 바로 앞 (빈 줄은 건너뛰고 내용 뒤에 붙임)
@@ -150,8 +187,8 @@ export function mergeIntoNote(noteText: string, highlights: CalibreHighlight[]):
 }
 
 /** 새 노트 전체 */
-export function renderNewNote(book: CalibreBook, highlights: CalibreHighlight[]): MergeResult {
-	return mergeIntoNote(renderFrontmatter(book), highlights);
+export function renderNewNote(book: CalibreBook, highlights: CalibreHighlight[], linkFor?: LinkFor): MergeResult {
+	return mergeIntoNote(renderFrontmatter(book), highlights, linkFor);
 }
 
 /** 파일 이름으로 쓸 수 없는 문자 제거 */

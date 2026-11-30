@@ -34,6 +34,7 @@ const ko = {
 	"notice.open": "열기",
 	"notice.nothingNew": "새 하이라이트가 없습니다.",
 	"notice.noFormats": "이 책에는 읽을 수 있는 파일이 없습니다.",
+	"notice.bookNotFound": "Calibre에서 책을 찾을 수 없습니다 (#{id}).",
 	"notice.libraryFound": "Calibre 서재를 찾았습니다: {path} (책 {n}권)",
 	"notice.libraryNotFound": "Calibre 서재를 자동으로 찾지 못했습니다. '찾아보기'로 metadata.db를 골라 주세요.",
 	"notice.notMetadataDb": "metadata.db 파일을 골라 주세요. Calibre 서재 폴더 안에 있습니다.",
@@ -145,6 +146,7 @@ const ko = {
 
 	// 노트
 	"note.memo": "메모",
+	"note.openInBook": "책에서 보기",
 	"note.noChapter": "하이라이트",
 	"note.untitled": "제목 없음",
 	"color.yellow": "노랑",
@@ -193,6 +195,12 @@ const ko = {
 	"set.sourceMode.server": "Calibre 서버",
 	"set.sourceMode.local": "내 컴퓨터의 Calibre 서재 파일",
 	"set.sourceMode.both": "둘 다 합치기",
+	"set.highlightLink": "하이라이트 링크",
+	"set.highlightLink.desc":
+		"노트의 하이라이트마다 '책에서 보기' 링크를 넣어, 누르면 책의 그 위치가 열립니다. ExCalibre 서재 창: Obsidian 안에서 (데스크톱·모바일). Calibre 앱: 컴퓨터의 Calibre 뷰어에서. 이미 가져온 하이라이트에도 다음에 가져올 때 링크가 붙습니다.",
+	"set.highlightLink.reader": "ExCalibre 서재 창",
+	"set.highlightLink.app": "Calibre 앱",
+	"set.highlightLink.none": "링크 없음",
 	"set.group.reading": "책 읽기",
 	"set.readerLocation": "서재 창 위치",
 	"set.readerLocation.desc": "리본 아이콘을 누르면 열리는 곳. 휴대폰에서는 항상 새 탭으로 열립니다.",
@@ -241,6 +249,7 @@ const en: Record<Key, string> = {
 	"notice.open": "Open",
 	"notice.nothingNew": "No new highlights.",
 	"notice.noFormats": "This book has no readable file.",
+	"notice.bookNotFound": "Couldn't find the book in Calibre (#{id}).",
 	"notice.libraryFound": "Found your Calibre library: {path} ({n} books)",
 	"notice.libraryNotFound": "Couldn't find your Calibre library automatically. Use Browse and pick metadata.db.",
 	"notice.notMetadataDb": "Please pick the metadata.db file. It's inside your Calibre library folder.",
@@ -346,6 +355,7 @@ const en: Record<Key, string> = {
 	"err.localCorrupt": "Not a Calibre database, or the file is damaged.",
 
 	"note.memo": "Note",
+	"note.openInBook": "Open in book",
 	"note.noChapter": "Highlights",
 	"note.untitled": "Untitled",
 	"color.yellow": "Yellow",
@@ -392,6 +402,12 @@ const en: Record<Key, string> = {
 	"set.sourceMode.server": "Calibre server",
 	"set.sourceMode.local": "Local Calibre library file",
 	"set.sourceMode.both": "Both, merged",
+	"set.highlightLink": "Link to the highlight",
+	"set.highlightLink.desc":
+		"Adds an 'Open in book' link to every highlight in your notes that opens the book at that spot. ExCalibre library pane: inside Obsidian (desktop and mobile). Calibre app: in Calibre's desktop viewer. Highlights you already imported get the link the next time their book is imported.",
+	"set.highlightLink.reader": "ExCalibre library pane",
+	"set.highlightLink.app": "Calibre app",
+	"set.highlightLink.none": "No link",
 	"set.group.reading": "Reading",
 	"set.readerLocation": "Library pane location",
 	"set.readerLocation.desc": "Where the library opens when you click the ribbon icon. On phones it always opens in a new tab.",

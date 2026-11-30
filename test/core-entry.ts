@@ -20,3 +20,4 @@ export { LiveSync } from "../src/sync/LiveSync";
 export { scanLibrary } from "../src/sync/scan";
 export { annotationKeys } from "../src/sources/ServerSource";
 export { setLanguage, getLanguage, t } from "../src/i18n";
+export { highlightCfi, readerHighlightLink, calibreAppHighlightLink } from "../src/reader/urls";

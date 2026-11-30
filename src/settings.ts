@@ -8,6 +8,7 @@ import { t } from "./i18n";
 export type ReaderLocation = "split" | "tab" | "sidebar";
 export type LanguageSetting = "auto" | "ko" | "en";
 export type LibraryView = "simple" | "calibre";
+export type HighlightLink = "reader" | "app" | "none";
 
 export interface ExCalibreSettings {
 	language: LanguageSetting;
@@ -21,6 +22,7 @@ export interface ExCalibreSettings {
 	debugFolder: string;
 	readerLocation: ReaderLocation;
 	libraryView: LibraryView;
+	highlightLink: HighlightLink;
 	noteFolder: string;
 	autoSync: boolean;
 	devTools: boolean;
@@ -38,6 +40,7 @@ export const DEFAULT_SETTINGS: ExCalibreSettings = {
 	debugFolder: "ExCalibre/_debug",
 	readerLocation: "split",
 	libraryView: "simple",
+	highlightLink: "reader",
 	noteFolder: "ExCalibre",
 	autoSync: true,
 	devTools: false,
@@ -58,7 +61,7 @@ interface TextDef {
 }
 interface DropdownDef {
 	kind: "dropdown";
-	key: "language" | "sourceMode" | "readerLocation" | "libraryView" | typeof USER_TYPES_KEY;
+	key: "language" | "sourceMode" | "readerLocation" | "libraryView" | "highlightLink" | typeof USER_TYPES_KEY;
 	name: string;
 	desc: string;
 	options: Record<string, string>;
@@ -148,6 +151,15 @@ function layout(): GroupDef[] {
 			rows: [
 				{ kind: "folder", key: "noteFolder", name: t("set.noteFolder"), desc: t("set.noteFolder.desc"), placeholder: "ExCalibre" },
 				{ kind: "toggle", key: "autoSync", name: t("set.autoSync"), desc: t("set.autoSync.desc") },
+				{
+					kind: "dropdown",
+					key: "highlightLink",
+					name: t("set.highlightLink"),
+					desc: t("set.highlightLink.desc"),
+					options: Platform.isDesktopApp
+						? { reader: t("set.highlightLink.reader"), app: t("set.highlightLink.app"), none: t("set.highlightLink.none") }
+						: { reader: t("set.highlightLink.reader"), none: t("set.highlightLink.none") },
+				},
 				{ kind: "dropdown", key: "sourceMode", name: t("set.sourceMode"), desc: t("set.sourceMode.desc"), options: sourceOptions },
 			],
 		},
@@ -259,6 +271,7 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 		else if (key === "sourceMode") s.sourceMode = str as SourceMode;
 		else if (key === "readerLocation") s.readerLocation = str as ReaderLocation;
 		else if (key === "libraryView") s.libraryView = str === "calibre" ? "calibre" : "simple";
+		else if (key === "highlightLink") s.highlightLink = str === "app" || str === "none" ? str : "reader";
 		else if (key === "debugFolder") s.debugFolder = str.trim() || DEFAULT_SETTINGS.debugFolder;
 		else if (key === "noteFolder") s.noteFolder = str.trim().replace(/^\/+|\/+$/g, "") || DEFAULT_SETTINGS.noteFolder;
 		else if (key === "localLibraryPath") s.localLibraryPath = str.trim();

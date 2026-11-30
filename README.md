@@ -84,7 +84,7 @@ source: calibre
 
 ## Book I
 
-> [!tip] Green · 2026-11-30
+> [!tip] Green · 2026-11-30 · [Open in book](obsidian://excalibre?…)
 > Thou hast made us for Thyself, and our heart is restless, until it repose in Thee.
 >
 > **Note:** Use in Sunday's sermon
@@ -92,8 +92,9 @@ source: calibre
 ```
 
 - Highlights are grouped by chapter, in reading order.
+- **Open in book** takes you to that exact spot in the book — in the library pane next to your notes, or in Calibre's desktop viewer (choose in **Settings → Highlights → Link to the highlight**). Older highlights get the link the next time their book is imported.
 - Callout type follows the highlight color: yellow `quote` · green `tip` · blue `info` · red `danger` · purple `example` · underline `note` · strikeout `failure`.
-- **Write anything you like in the note** — ExCalibre only ever adds new highlights; it never changes what's there.
+- **Write anything you like in the note** — ExCalibre only adds new highlights (and their links); it never changes your writing.
 - Keep the hidden `%% excalibre:… %%` lines: that's how ExCalibre remembers what it already imported.
 - Move or rename the note freely — ExCalibre finds it again.
 
@@ -103,7 +104,7 @@ source: calibre
 |---|---|
 | **Language** | Auto (follows Obsidian) / 한국어 / English |
 | **Calibre connection** | Server address · username & password (only if your server requires a login) · **Test connection** · library ID |
-| **Highlights** | Save location · auto-import while reading · where to import from (*Auto* is right for most people) |
+| **Highlights** | Save location · auto-import while reading · **link to the highlight** (library pane / Calibre app / none) · where to import from (*Auto* is right for most people) |
 | **Reading** | Where the library opens: split pane / new tab / right sidebar · **Library view**: ExCalibre's simple list, or the **full Calibre** web interface with all its menus |
 | **Local Calibre library** *(desktop)* | To also import highlights from **Calibre's desktop viewer**: press **Find automatically** (reads Calibre's own settings) or **Browse** and pick `metadata.db` in your library folder. ExCalibre only reads it. |
 | **Developer** | Developer tools — only needed when reporting a problem |
@@ -227,7 +228,7 @@ source: calibre
 
 ## 제1권
 
-> [!tip] 초록 · 2026-11-30
+> [!tip] 초록 · 2026-11-30 · [책에서 보기](obsidian://excalibre?…)
 > 주께서 우리를 주님을 향하도록 지으셨기에, 우리 마음은 주님 안에서 쉬기까지 쉼이 없습니다.
 >
 > **메모:** 주일 설교에 쓰기
@@ -235,8 +236,9 @@ source: calibre
 ```
 
 - 하이라이트는 챕터별로, 읽는 순서대로 들어갑니다.
+- **책에서 보기**를 누르면 책의 바로 그 위치가 열립니다. 노트 옆 서재 창에서 열지, Calibre 데스크톱 뷰어에서 열지는 **설정 → 하이라이트 → 하이라이트 링크**에서 고르세요. 예전에 가져온 하이라이트에도 그 책을 다시 가져올 때 링크가 붙습니다.
 - 색에 따라 콜아웃이 달라요: 노랑 `quote` · 초록 `tip` · 파랑 `info` · 빨강 `danger` · 보라 `example` · 밑줄 `note` · 취소선 `failure`
-- **노트에는 마음껏 쓰세요.** ExCalibre는 새 하이라이트를 추가만 하고, 이미 있는 내용은 절대 바꾸지 않습니다.
+- **노트에는 마음껏 쓰세요.** ExCalibre는 새 하이라이트(와 그 링크)를 추가만 하고, 직접 쓴 글은 절대 바꾸지 않습니다.
 - 숨겨진 `%% excalibre:… %%` 줄은 이미 가져온 하이라이트를 기억하는 표시라 지우지 말아 주세요.
 - 노트를 옮기거나 이름을 바꿔도 다시 찾아서 이어서 기록합니다.
 
@@ -246,7 +248,7 @@ source: calibre
 |---|---|
 | **언어** | 자동 (Obsidian 언어) / 한국어 / English |
 | **Calibre 연결** | 서버 주소 · 사용자 이름과 비밀번호 (로그인을 켠 서버만) · **연결 테스트** · 서재 ID |
-| **하이라이트** | 저장 위치 · 읽는 동안 자동 가져오기 · 가져올 곳 (보통 *자동*이면 됩니다) |
+| **하이라이트** | 저장 위치 · 읽는 동안 자동 가져오기 · **하이라이트 링크** (서재 창 / Calibre 앱 / 없음) · 가져올 곳 (보통 *자동*이면 됩니다) |
 | **책 읽기** | 서재 창 위치: 분할 화면 / 새 탭 / 오른쪽 사이드바 · **서재 화면**: ExCalibre 목록(간단) 또는 메뉴가 다 있는 **Calibre 전체 화면** |
 | **내 컴퓨터의 Calibre 서재** *(데스크톱)* | **Calibre 데스크톱 뷰어**에서 칠한 하이라이트도 가져오려면: **자동 찾기** (Calibre 설정에서 위치를 읽어 옴) 또는 **찾아보기**로 서재 폴더 안의 `metadata.db`를 고르세요. 읽기만 합니다. |
 | **개발자** | 개발자 도구 — 문제를 알릴 때만 필요 |
@@ -298,8 +300,8 @@ ExCalibre가 독서에 도움이 됐다면 [커피 한 잔](https://buymeacoffee
 - ~~0.2 — Save location, preview and import · 저장 위치, 미리 보고 가져오기~~ ✓
 - ~~0.3 — Simpler interface, library list, read-only notice · 간결한 화면, 서재 목록, 읽기 전용 안내~~ ✓
 - ~~0.4 — English/Korean interface, folder pickers, new icon · 한/영 인터페이스, 폴더 선택, 새 아이콘~~ ✓
-- 0.5 — Note templates; sync edited Calibre notes · 노트 템플릿, Calibre에서 고친 메모 반영
-- 0.6 — Jump from a highlight to that spot in the book · 하이라이트에서 책의 그 위치로 이동
+- ~~0.5 — Jump from a highlight to that spot in the book · 하이라이트에서 책의 그 위치로 이동~~ ✓
+- 0.6 — Note templates; sync edited Calibre notes · 노트 템플릿, Calibre에서 고친 메모 반영
 - 0.7 — Link with [Bookdrop](https://github.com/b2winus/bookdrop) · Bookdrop 책 노트와 연결
 
 ### Development

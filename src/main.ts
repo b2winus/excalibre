@@ -15,6 +15,8 @@ import { ImportModal } from "./ui/ImportModal";
 import { scanLibrary } from "./sync/scan";
 import { type Lang, setLanguage, t } from "./i18n";
 import { EXCALIBRE_ICON, registerIcons } from "./ui/icon";
+import { calibreAppHighlightLink, readerHighlightLink } from "./reader/urls";
+import type { LinkFor } from "./notes/format";
 
 /** 읽는 동안 하이라이트를 확인하는 간격 */
 const SYNC_INTERVAL_MS = 10_000;
@@ -35,7 +37,11 @@ export default class ExCalibrePlugin extends Plugin {
 		await this.loadSettings();
 		this.applyLanguage();
 		registerIcons();
-		this.writer = new NoteWriter(this.app, () => this.settings.noteFolder);
+		this.writer = new NoteWriter(
+			this.app,
+			() => this.settings.noteFolder,
+			() => this.linkFor(),
+		);
 		this.liveSync = new LiveSync({
 			server: () => this.serverSource(),
 			local: () => this.localSource(),
@@ -48,6 +54,8 @@ export default class ExCalibrePlugin extends Plugin {
 		// 서재 창이 열려 있고 자동 가져오기가 켜져 있을 때만 실제로 확인한다
 		this.registerInterval(window.setInterval(() => void this.autoSyncTick(), SYNC_INTERVAL_MS));
 		this.addSettingTab(new ExCalibreSettingTab(this.app, this));
+		// 노트의 "책에서 보기" 링크: obsidian://excalibre?book=…&fmt=…&cfi=…
+		this.registerObsidianProtocolHandler("excalibre", (params) => void this.openHighlightLink(params));
 		this.registerView(READER_VIEW_TYPE, (leaf) => new ReaderView(leaf, this));
 
 		// 리본: 클릭하면 서재, 오른쪽 클릭하면 메뉴
@@ -144,6 +152,32 @@ export default class ExCalibrePlugin extends Plugin {
 	onReaderOpened() {
 		this.liveSync.reset();
 		this.updateSyncStatus();
+	}
+
+	/** 설정에 맞는 "책에서 보기" 링크 */
+	private linkFor(): LinkFor | undefined {
+		const s = this.settings;
+		if (s.highlightLink === "none") return undefined;
+		if (s.highlightLink === "app" && Platform.isDesktopApp) return calibreAppHighlightLink;
+		return (h) => readerHighlightLink(h, s.libraryId || undefined);
+	}
+
+	/** 노트의 "책에서 보기"를 눌렀을 때: 서재 창에서 그 책을 그 위치로 연다 */
+	async openHighlightLink(params: Record<string, string>) {
+		const id = Number(params.book);
+		const server = this.serverSource();
+		if (!server) {
+			this.notify(t("err.noServerUrl"));
+			return;
+		}
+		if (!Number.isInteger(id)) return;
+		const book = await server.getBook(id).catch(() => null);
+		if (!book) {
+			this.notify(t("notice.bookNotFound", { id }));
+			return;
+		}
+		const view = await this.openLibrary();
+		await view?.openBook(book, { fmt: params.fmt, bookpos: params.cfi });
 	}
 
 	/** 서재 화면 설정을 바꿨을 때: 열린 서재 창을 새 방식으로 다시 그린다 (읽던 책은 그대로) */

@@ -256,7 +256,7 @@ export class ReaderView extends ItemView {
 	// ── 읽기 ────────────────────────────────────────────────
 
 	/** 책을 Calibre 웹 리더로 열고, 읽는 동안 하이라이트를 따라가게 한다 */
-	async openBook(book: CalibreBook) {
+	async openBook(book: CalibreBook, at?: { fmt?: string; bookpos?: string }) {
 		if (!book.formats.length) {
 			this.plugin.notify(t("notice.noFormats"));
 			return;
@@ -271,7 +271,8 @@ export class ReaderView extends ItemView {
 
 		this.revokeThumbs();
 		this.bodyEl.empty();
-		this.addFrame(bookReaderUrl(this.plugin.settings.serverUrl, book, lib));
+		// at이 있으면 그 위치(하이라이트)에서 연다 — 같은 책이라도 새로 띄워야 Calibre가 그 위치로 간다
+		this.addFrame(bookReaderUrl(this.plugin.settings.serverUrl, book, lib, at));
 		this.app.workspace.requestSaveLayout();
 		this.plugin.onBookOpened(book);
 	}
