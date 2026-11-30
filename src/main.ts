@@ -8,12 +8,34 @@ import { BookSuggestModal } from "./ui/BookSuggestModal";
 import { ReportModal, dumpHighlights } from "./commands/diagnostics";
 import { READER_VIEW_TYPE, ReaderView } from "./ui/ReaderView";
 import { describe } from "./sources/ServerSource";
+import { NoteWriter } from "./notes/NoteWriter";
+import { LiveSync, type SyncedBook } from "./sync/LiveSync";
+import type { CalibreBook } from "./models";
+
+/** 읽는 동안 하이라이트를 확인하는 간격 */
+const SYNC_INTERVAL_MS = 10_000;
 
 export default class ExCalibrePlugin extends Plugin {
 	settings!: ExCalibreSettings;
+	writer!: NoteWriter;
+	liveSync!: LiveSync;
+	private server: ServerSource | null = null;
+	private local: LocalDbSource | null = null;
 
 	async onload() {
 		await this.loadSettings();
+		this.writer = new NoteWriter(this.app, () => this.settings.noteFolder);
+		this.liveSync = new LiveSync({
+			server: () => this.serverSource(),
+			local: () => this.localSource(),
+			mode: () => this.settings.sourceMode,
+			write: async (book, hs) => {
+				const r = await this.writer.write(book, hs);
+				return r ? { added: r.added.length, notePath: r.file.path, created: r.created } : null;
+			},
+		});
+		// 서재 창이 열려 있고 자동 가져오기가 켜져 있을 때만 실제로 확인한다
+		this.registerInterval(window.setInterval(() => void this.autoSyncTick(), SYNC_INTERVAL_MS));
 		this.addSettingTab(new ExCalibreSettingTab(this.app, this));
 
 		this.registerView(READER_VIEW_TYPE, (leaf) => new ReaderView(leaf, this));
@@ -37,6 +59,12 @@ export default class ExCalibrePlugin extends Plugin {
 			id: "open-book",
 			name: "책 골라서 열기",
 			callback: () => void this.pickAndOpenBook(),
+		});
+
+		this.addCommand({
+			id: "import-highlights",
+			name: "책 하이라이트 가져오기",
+			callback: () => void this.pickAndImport(),
 		});
 
 		this.addCommand({
@@ -65,6 +93,12 @@ export default class ExCalibrePlugin extends Plugin {
 				.setTitle("책 골라서 열기")
 				.setIcon("search")
 				.onClick(() => void this.pickAndOpenBook()),
+		);
+		menu.addItem((item) =>
+			item
+				.setTitle("책 하이라이트 가져오기")
+				.setIcon("download")
+				.onClick(() => void this.pickAndImport()),
 		);
 		menu.addSeparator();
 		menu.addItem((item) =>
@@ -126,11 +160,124 @@ export default class ExCalibrePlugin extends Plugin {
 					const lib = await server.currentLibraryId();
 					const view = await this.openReader();
 					if (view) await view.openUrl(view.bookUrl(book, lib));
+					// 직접 연 책은 로그인 여부와 상관없이 읽는 동안 하이라이트를 따라간다
+					this.liveSync.noteOpened(book);
+					void this.autoSyncTick();
 				} catch (e) {
 					new Notice(`ExCalibre: ${describe(e)}`);
 				}
 			})();
 		}).open();
+	}
+
+	private readerViews(): ReaderView[] {
+		return this.app.workspace
+			.getLeavesOfType(READER_VIEW_TYPE)
+			.map((l) => l.view)
+			.filter((v): v is ReaderView => v instanceof ReaderView);
+	}
+
+	/** 서재 창이 열리거나 닫힐 때 (ReaderView가 부른다) */
+	onReaderOpened() {
+		this.liveSync.reset();
+		this.updateSyncStatus();
+	}
+
+	/** 10초마다: 서재 창이 열려 있고 자동 가져오기가 켜져 있으면 새 하이라이트 확인 */
+	async autoSyncTick() {
+		if (!this.settings.autoSync || !this.readerViews().length) return;
+		const results = await this.liveSync.tick();
+		this.reportSync(results, false);
+	}
+
+	/** 도구 막대의 '가져오기' 버튼: 지금 읽는 책을 바로 확인하고, 모르겠으면 책을 고르게 한다 */
+	async importNow() {
+		const active = await this.liveSync.activeBooks().catch(() => []);
+		if (!active.length) {
+			void this.pickAndImport();
+			return;
+		}
+		const results: SyncedBook[] = [];
+		for (const [book] of active) {
+			try {
+				const r = await this.liveSync.syncBook(book);
+				if (r) results.push(r);
+			} catch (e) {
+				new Notice(`ExCalibre: ${describe(e)}`, 8000);
+				return;
+			}
+		}
+		this.reportSync(results, true);
+	}
+
+	/** 책을 골라 그 책의 하이라이트를 노트로 가져온다 */
+	async pickAndImport() {
+		const res = await this.resolve();
+		const source = res.source;
+		if (!source) {
+			new ReportModal(this.app, res.reports, null).open();
+			return;
+		}
+		new BookSuggestModal(this.app, source, (book: CalibreBook) => {
+			void (async () => {
+				try {
+					const r = await this.liveSync.syncBook(book);
+					this.reportSync(r ? [r] : [], true);
+					if (r) await this.app.workspace.openLinkText(r.write.notePath, "", false);
+				} catch (e) {
+					new Notice(`ExCalibre: ${describe(e)}`, 8000);
+				} finally {
+					source.dispose?.();
+				}
+			})();
+		}).open();
+	}
+
+	/** 결과 알림 (누르면 노트 열기) + 서재 창 상태 표시 */
+	private reportSync(results: SyncedBook[], manual: boolean) {
+		for (const r of results) {
+			// 알림 안의 '열기'를 누르면 그 책의 노트로 이동
+			const msg = createFragment((f) => {
+				f.appendText(`ExCalibre: 「${r.book.title}」 하이라이트 ${r.write.added}개 ${r.write.created ? "— 새 노트를 만들었습니다" : "추가"} · `);
+				const link = f.createEl("a", { text: "열기", href: "#" });
+				link.addEventListener("click", (evt) => {
+					evt.preventDefault();
+					void this.app.workspace.openLinkText(r.write.notePath, "", false);
+				});
+			});
+			new Notice(msg, 8000);
+		}
+		if (manual && !results.length) new Notice("ExCalibre: 새 하이라이트가 없습니다.");
+		this.updateSyncStatus(results);
+	}
+
+	private updateSyncStatus(results: SyncedBook[] = []) {
+		const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+		let text: string;
+		if (!this.settings.autoSync) text = "자동 가져오기 꺼짐";
+		else if (this.liveSync.lastError) text = `자동 가져오기 문제: ${this.liveSync.lastError}`;
+		else if (results.length) text = `${time} · ${results.reduce((n, r) => n + r.write.added, 0)}개 가져옴`;
+		else text = "자동 가져오기 켜짐";
+		for (const v of this.readerViews()) v.setSyncStatus(text);
+	}
+
+	/** 자동 가져오기용 소스 (설정이 바뀌면 다시 만든다) */
+	serverSource(): ServerSource | null {
+		const s = this.settings;
+		if (!s.serverUrl.trim()) return null;
+		this.server ??= new ServerSource(obsidianFetcher, {
+			baseUrl: s.serverUrl,
+			libraryId: s.libraryId,
+			credentials: s.username ? { username: s.username, password: s.password } : null,
+		});
+		return this.server;
+	}
+
+	localSource(): LocalDbSource | null {
+		const deps = desktopLocalDeps();
+		if (!deps || !this.settings.localLibraryPath.trim()) return null;
+		this.local ??= new LocalDbSource(deps, { libraryPath: this.settings.localLibraryPath, userTypes: this.settings.localUserTypes });
+		return this.local;
 	}
 
 	/** Calibre 연결 상태를 확인하고 결과 창을 띄운다 */
@@ -181,5 +328,14 @@ export default class ExCalibrePlugin extends Plugin {
 
 	async saveSettings() {
 		await this.saveData(this.settings);
+		// 주소·계정·폴더가 바뀌었을 수 있으니 소스를 새로 만든다
+		this.server = null;
+		this.local?.dispose();
+		this.local = null;
+		this.updateSyncStatus();
+	}
+
+	onunload() {
+		this.local?.dispose();
 	}
 }

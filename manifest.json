@@ -1,7 +1,7 @@
 {
   "id": "excalibre",
   "name": "ExCalibre",
-  "version": "0.0.4",
+  "version": "0.1.0",
   "minAppVersion": "1.5.0",
   "description": "Read your Calibre library and sync your highlights and notes into your vault.",
   "author": "Paul Hong",

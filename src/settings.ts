@@ -13,6 +13,8 @@ export interface ExCalibreSettings {
 	localUserTypes: CalibreUserType[];
 	debugFolder: string;
 	readerLocation: ReaderLocation;
+	noteFolder: string;
+	autoSync: boolean;
 }
 
 export type ReaderLocation = "split" | "tab" | "sidebar";
@@ -27,13 +29,15 @@ export const DEFAULT_SETTINGS: ExCalibreSettings = {
 	localUserTypes: ["local", "web"],
 	debugFolder: "ExCalibre/_debug",
 	readerLocation: "split",
+	noteFolder: "ExCalibre",
+	autoSync: true,
 };
 
 /** 설정 화면에서만 쓰는 가상 키 — localUserTypes 배열을 드롭다운 하나로 보여 준다 */
 const USER_TYPES_KEY = "localUserTypesChoice";
 type UserTypesChoice = "both" | CalibreUserType;
 
-type TextKey = "serverUrl" | "libraryId" | "username" | "localLibraryPath" | "debugFolder";
+type TextKey = "serverUrl" | "libraryId" | "username" | "localLibraryPath" | "debugFolder" | "noteFolder";
 
 interface TextDef {
 	kind: "text";
@@ -49,12 +53,18 @@ interface DropdownDef {
 	desc: string;
 	options: Record<string, string>;
 }
+interface ToggleDef {
+	kind: "toggle";
+	key: "autoSync";
+	name: string;
+	desc: string;
+}
 interface PasswordDef {
 	kind: "password";
 	name: string;
 	desc: string;
 }
-type RowDef = TextDef | DropdownDef | PasswordDef;
+type RowDef = TextDef | DropdownDef | ToggleDef | PasswordDef;
 interface GroupDef {
 	heading?: string;
 	desktopOnly?: boolean;
@@ -92,6 +102,24 @@ function layout(): GroupDef[] {
 					name: "열람 위치",
 					desc: "리본의 책 아이콘을 누르면 Calibre 서재가 열리는 곳. 휴대폰에서는 항상 새 탭으로 열립니다. Content Server가 켜져 있어야 합니다.",
 					options: { split: "분할 화면 (오른쪽)", tab: "새 탭", sidebar: "오른쪽 사이드바" },
+				},
+			],
+		},
+		{
+			heading: "하이라이트 노트",
+			rows: [
+				{
+					kind: "toggle",
+					key: "autoSync",
+					name: "읽는 동안 자동 가져오기",
+					desc: "Calibre 서재 창이 열려 있으면 10초마다 확인해서, 지금 읽는 책의 새 하이라이트를 노트에 바로 추가합니다.",
+				},
+				{
+					kind: "text",
+					key: "noteFolder",
+					name: "노트 폴더",
+					desc: "책마다 노트가 하나씩 만들어지는 폴더. 만든 노트는 다른 폴더로 옮겨도 계속 이어서 씁니다.",
+					placeholder: "ExCalibre",
 				},
 			],
 		},
@@ -172,6 +200,9 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 				if (r.kind === "dropdown") {
 					return { name: r.name, desc: r.desc, control: { type: "dropdown", key: r.key, options: r.options } };
 				}
+				if (r.kind === "toggle") {
+					return { name: r.name, desc: r.desc, control: { type: "toggle", key: r.key } };
+				}
 				return { name: r.name, desc: r.desc, control: { type: "text", key: r.key, placeholder: r.placeholder } };
 			}),
 		})) as SettingDefinitionItem[];
@@ -196,6 +227,8 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 		else if (key === "sourceMode") s.sourceMode = str as SourceMode;
 		else if (key === "readerLocation") s.readerLocation = str as ReaderLocation;
 		else if (key === "debugFolder") s.debugFolder = str.trim() || DEFAULT_SETTINGS.debugFolder;
+		else if (key === "noteFolder") s.noteFolder = str.trim() || DEFAULT_SETTINGS.noteFolder;
+		else if (key === "autoSync") s.autoSync = value === true;
 		else if (isTextKey(key)) s[key] = str.trim();
 	}
 
@@ -225,6 +258,10 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 				const setting = new Setting(containerEl).setName(r.name).setDesc(r.desc);
 				if (r.kind === "password") {
 					this.addPassword(setting);
+				} else if (r.kind === "toggle") {
+					setting.addToggle((t) =>
+						t.setValue(this.plugin.settings[r.key]).onChange((v) => this.setControlValue(r.key, v)),
+					);
 				} else if (r.kind === "dropdown") {
 					setting.addDropdown((d) =>
 						d
@@ -244,7 +281,7 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 }
 
 function isTextKey(key: string): key is TextKey {
-	return ["serverUrl", "libraryId", "username", "localLibraryPath", "debugFolder"].includes(key);
+	return ["serverUrl", "libraryId", "username", "localLibraryPath", "debugFolder", "noteFolder"].includes(key);
 }
 
 function userTypesChoice(types: CalibreUserType[]): UserTypesChoice {

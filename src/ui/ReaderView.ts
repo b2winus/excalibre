@@ -21,6 +21,7 @@ export class ReaderView extends ItemView {
 	private frame: HTMLIFrameElement | null = null;
 	private bodyEl!: HTMLElement;
 	private currentUrl: string | null = null;
+	private statusEl: HTMLElement | null = null;
 
 	constructor(leaf: WorkspaceLeaf, private plugin: ExCalibrePlugin) {
 		super(leaf);
@@ -57,6 +58,12 @@ export class ReaderView extends ItemView {
 		this.buildToolbar(this.contentEl.createDiv({ cls: "excalibre-reader-toolbar" }));
 		this.bodyEl = this.contentEl.createDiv({ cls: "excalibre-reader-body" });
 		await this.navigateTo(this.currentUrl ?? this.homeUrl());
+		this.plugin.onReaderOpened();
+	}
+
+	/** 도구 막대의 자동 가져오기 상태 */
+	setSyncStatus(text: string) {
+		this.statusEl?.setText(text);
 	}
 
 	async onClose() {
@@ -92,6 +99,8 @@ export class ReaderView extends ItemView {
 		button("home", "서재 첫 화면", () => void this.navigateTo(this.homeUrl()));
 		button("rotate-cw", "새로고침", () => void this.navigateTo(this.currentUrl ?? this.homeUrl(), true));
 		bar.createSpan({ cls: "excalibre-reader-address", text: this.base });
+		this.statusEl = bar.createSpan({ cls: "excalibre-reader-status" });
+		button("download", "지금 읽는 책의 하이라이트 가져오기", () => void this.plugin.importNow());
 		button("external-link", "브라우저에서 열기", () => window.open(this.currentUrl ?? this.homeUrl()));
 	}
 

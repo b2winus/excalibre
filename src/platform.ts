@@ -28,13 +28,23 @@ let sqlPromise: Promise<SqlJsStatic> | null = null;
  */
 export function desktopLocalDeps(): LocalDbDeps | null {
 	if (!Platform.isDesktopApp) return null;
+
+	/** "~/Calibre Library" 같은 서재 폴더 → metadata.db 전체 경로 */
+	const dbFile = async (libraryPath: string): Promise<string> => {
+		const [path, os] = await Promise.all([import("path"), import("os")]);
+		const expanded = libraryPath.startsWith("~") ? path.join(os.homedir(), libraryPath.slice(1)) : libraryPath;
+		return expanded.endsWith("metadata.db") ? expanded : path.join(expanded, "metadata.db");
+	};
+
 	return {
 		readDb: async (libraryPath) => {
-			const [fs, path, os] = await Promise.all([import("fs"), import("path"), import("os")]);
-			const expanded = libraryPath.startsWith("~") ? path.join(os.homedir(), libraryPath.slice(1)) : libraryPath;
-			const file = expanded.endsWith("metadata.db") ? expanded : path.join(expanded, "metadata.db");
-			const buf = await fs.promises.readFile(file);
+			const fs = await import("fs");
+			const buf = await fs.promises.readFile(await dbFile(libraryPath));
 			return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
+		},
+		statDb: async (libraryPath) => {
+			const fs = await import("fs");
+			return (await fs.promises.stat(await dbFile(libraryPath))).mtimeMs;
 		},
 		loadSql: () => {
 			// 로컬 모드를 처음 쓸 때만 WASM을 초기화한다
@@ -49,3 +59,4 @@ export function desktopLocalDeps(): LocalDbDeps | null {
 		},
 	};
 }
+

@@ -15,6 +15,8 @@ export interface LocalDbDeps {
 	readDb: (libraryPath: string) => Promise<Uint8Array>;
 	/** sql.js 초기화 — 처음 쓸 때만 불러오도록 지연 로딩 */
 	loadSql: () => Promise<SqlJsStatic>;
+	/** metadata.db 수정 시각(ms). 있으면 바뀌었을 때만 다시 읽는다 — 자동 가져오기 중 큰 파일을 계속 읽지 않도록 */
+	statDb?: (libraryPath: string) => Promise<number>;
 }
 
 /**
@@ -30,12 +32,20 @@ export class LocalDbSource implements CalibreSource {
 	readonly kind = "local" as const;
 	private db: Database | null = null;
 	private loadedAt = 0;
+	private loadedMtime = -1;
 
 	constructor(private deps: LocalDbDeps, private opts: LocalDbSourceOptions) {}
 
-	/** 30초 넘은 스냅샷은 다시 읽는다 */
+	/** 파일이 바뀌었으면 다시 읽는다 (수정 시각을 모르면 30초마다) */
 	private async open(): Promise<Database> {
-		if (this.db && Date.now() - this.loadedAt < 30_000) return this.db;
+		if (this.db) {
+			if (this.deps.statDb) {
+				const mtime = await this.deps.statDb(this.opts.libraryPath).catch(() => -1);
+				if (mtime === this.loadedMtime && mtime !== -1) return this.db;
+			} else if (Date.now() - this.loadedAt < 30_000) {
+				return this.db;
+			}
+		}
 		this.dispose();
 		if (!this.opts.libraryPath.trim()) {
 			throw new SourceError("Calibre 서재 폴더가 설정되지 않았습니다.", "설정에서 metadata.db가 있는 폴더를 지정하세요.");
@@ -58,6 +68,7 @@ export class LocalDbSource implements CalibreSource {
 			throw new SourceError("Calibre 데이터베이스가 아니거나 손상된 파일입니다.");
 		}
 		this.loadedAt = Date.now();
+		this.loadedMtime = this.deps.statDb ? await this.deps.statDb(this.opts.libraryPath).catch(() => -1) : -1;
 		return this.db;
 	}
 
@@ -157,6 +168,23 @@ export class LocalDbSource implements CalibreSource {
 		}
 		// 데스크톱 뷰어가 서버 사용자와 동기화하면 같은 uuid가 local/web 두 줄로 저장된다
 		return mergeHighlights(out);
+	}
+
+	/**
+	 * sinceSec(초) 이후에 만들거나 고친 하이라이트가 있는 책 ID들과, 그중 가장 최근 시각.
+	 * annotations.timestamp는 하이라이트 자체의 시각(초)이다 (calibre/db/cache.py merge_annotations_for_book).
+	 */
+	async highlightsChangedSince(sinceSec: number): Promise<{ bookIds: number[]; latestSec: number }> {
+		const db = await this.open();
+		const types = this.opts.userTypes?.length ? this.opts.userTypes : (["local", "web"] as CalibreUserType[]);
+		const rows = this.rows<{ book: number; ts: number }>(
+			db,
+			`SELECT book, max(timestamp) AS ts FROM annotations
+			 WHERE annot_type = 'highlight' AND timestamp > ? AND user_type IN (${types.map(() => "?").join(",")})
+			 GROUP BY book ORDER BY ts DESC LIMIT 5`,
+			[sinceSec, ...types],
+		);
+		return { bookIds: rows.map((r) => r.book), latestSec: rows.reduce((m, r) => Math.max(m, r.ts), sinceSec) };
 	}
 
 	dispose() {

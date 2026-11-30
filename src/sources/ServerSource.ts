@@ -26,6 +26,8 @@ export class ServerSource implements CalibreSource {
 	private http: AuthClient;
 	private base: string;
 	private libraryId?: string;
+	/** /interface-data/update 응답의 번역 데이터 해시 — 다음 요청부터 번역 데이터를 빼고 받는다 */
+	private translationsHash = "";
 
 	constructor(fetcher: Fetcher, private opts: ServerSourceOptions) {
 		this.base = opts.baseUrl.replace(/\/+$/, "");
@@ -61,6 +63,25 @@ export class ServerSource implements CalibreSource {
 	async libraryInfo(): Promise<LibraryInfo> {
 		const r = await this.json<{ library_map: Record<string, string>; default_library?: string }>("/ajax/library-info");
 		return { libraries: r.library_map ?? {}, defaultLibrary: r.default_library };
+	}
+
+	/**
+	 * 로그인한 사용자가 최근에 읽은 책 (Calibre가 책장을 넘길 때마다 기록, calibre/srv/code.py).
+	 * 로그인하지 않았으면 Calibre가 기록하지 않으므로 빈 목록.
+	 * epoch는 나노초(time_ns)라서 밀리초로 바꿔 돌려준다.
+	 */
+	async recentlyRead(): Promise<RecentlyRead[]> {
+		if (!this.opts.credentials?.username) return [];
+		const r = await this.json<{ recently_read_by_user?: RawRecentlyRead[]; translations?: { hash?: string } }>(
+			`/interface-data/update/${enc(this.translationsHash || "none")}`,
+		);
+		if (r.translations?.hash) this.translationsHash = r.translations.hash;
+		return (r.recently_read_by_user ?? []).map((x) => ({
+			libraryId: x.library_id,
+			bookId: x.book_id,
+			format: x.format,
+			readAtMs: Math.floor(x.epoch / 1e6),
+		}));
 	}
 
 	/** 실제로 쓰는 서재 ID (설정이 비어 있으면 서버 기본 서재) */
@@ -157,6 +178,18 @@ export class ServerSource implements CalibreSource {
 	}
 }
 
+export interface RecentlyRead {
+	libraryId: string;
+	bookId: number;
+	format: string;
+	readAtMs: number;
+}
+interface RawRecentlyRead {
+	library_id: string;
+	book_id: number;
+	format: string;
+	epoch: number;
+}
 interface RawAjaxBook {
 	uuid?: string;
 	title?: string;

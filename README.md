@@ -4,7 +4,7 @@ Read your Calibre library and sync your highlights and notes into your vault.
 
 **English** · [한국어](README.ko.md)
 
-> **Early preview (0.0.x).** Right now ExCalibre lets you browse and read your Calibre library in a split pane next to your notes, and fetch your highlights so we can check that everything works on your setup. Creating reading notes from highlights is coming in 0.1. Your feedback at this stage helps a lot — see [Help us test](#help-us-test).
+> **Preview (0.1).** Read your Calibre books in a split pane next to your notes, and every highlight you make lands in a reading note within about 10 seconds. Your feedback helps a lot — see [Help us test](#help-us-test).
 
 ---
 
@@ -83,6 +83,49 @@ You'll see a check mark ✓ or a cross ✗ for each source, the number of books,
 
 > Reading needs the **Content Server** to be running, even if you fetch highlights from the local database.
 
+## Highlights become notes, while you read
+
+Keep the library pane open and read. **Within about 10 seconds of making a highlight, it appears in that book's note.** You'll get a small notification with an **열기 (Open)** link.
+
+- One note per book, in the **ExCalibre** folder: `ExCalibre/<book title>.md`
+- Highlights are grouped under the book's chapter headings, in reading order
+- Each highlight is a callout whose type follows its color, with its date, and your Calibre note if you wrote one:
+
+  ```markdown
+  ## Chapter 1 Love
+
+  > [!tip] 초록 · 2026-11-30
+  > Love is patient, love is kind.
+  >
+  > **메모:** Link to 1 Cor 13 in Sunday's sermon
+  %% excalibre:… %%
+  ```
+
+  | Calibre color | Callout |
+  |---|---|
+  | Yellow | `quote` |
+  | Green | `tip` |
+  | Blue | `info` |
+  | Red | `danger` |
+  | Purple | `example` |
+  | Underline / wavy | `note` |
+  | Strikeout | `failure` |
+
+- **Write freely in the note.** ExCalibre only adds new highlights and never changes what's already there. The hidden `%% excalibre:… %%` line is how it remembers what it already added, so leave it in place.
+- **Move or rename the note** whenever you like. ExCalibre finds it again through the `calibre_uuid` in its properties.
+- The toolbar's **download button** fetches right away. If ExCalibre can't tell which book you're reading, it asks you to pick one.
+- Turn this off in **Settings → ExCalibre → 읽는 동안 자동 가져오기 (Auto-import while reading)**.
+
+**How ExCalibre knows which book you're reading**
+
+| Your setup | How it's detected |
+|---|---|
+| You opened the book with **책 골라서 열기 (Pick a book to open)** | Always tracked |
+| You're **logged in** to the Content Server | Calibre's own "recently read" record, updated as you turn pages |
+| **Desktop** with the local database set up | New highlights appearing in `metadata.db`, including ones from Calibre's desktop viewer |
+
+> If your server has **no login** and you browse to a book inside the pane, ExCalibre can't see which book it is. Use **책 골라서 열기** to open it, or press the download button after highlighting.
+
 ## All commands
 
 **Right-click the ribbon icon** for a menu, or use the command palette (`Cmd/Ctrl + P`, type "ExCalibre").
@@ -92,6 +135,7 @@ You'll see a check mark ✓ or a cross ✗ for each source, the number of books,
 |---|---|---|
 | Ribbon click | **Calibre 서재 열기** (Open library) | Opens your Calibre library in a split pane |
 | Right-click menu or palette | **책 골라서 열기** (Pick a book to open) | Search for a book and open it straight in the reader |
+| Toolbar download button / right-click menu / palette | **책 하이라이트 가져오기** (Import highlights) | Pick a book and bring all its highlights into its note now |
 | Right-click menu or palette | **연결 테스트** (Test connection) | Checks your Calibre connection and shows what was found |
 | Right-click menu or palette | **하이라이트 원본 덤프** (Dump highlights) | Pick a book. Its highlights are saved as a JSON file in `ExCalibre/_debug/` |
 
@@ -112,6 +156,11 @@ This usually means the highlights were made in Calibre's **desktop viewer**, and
 - **Easiest:** switch to **Local DB** or **Both** (desktop only).
 - **Or** make the desktop viewer copy its highlights to the server. In the Calibre viewer, open **Preferences → Miscellaneous → Sync bookmarks/highlights with Content server user** and enter your server username. If your server has no login, enter `*`. Only highlights made after this change are copied.
 
+**I highlighted something, but it didn't show up in the note**
+- Is the library pane still open, and is auto-import on? The pane's toolbar says **자동 가져오기 켜짐 (Auto-import on)**.
+- On a server without a login: did you open the book with **책 골라서 열기**? If not, press the download button in the toolbar.
+- Using **Content Server only** with the desktop viewer? See "0 highlights" above.
+
 **The reader pane is blank or asks for a login**
 - A server that requires a login may not show a login prompt inside Obsidian. Enter the username and password in ExCalibre settings, or use **Open in browser** in the toolbar.
 - In the Obsidian **mobile app**, `http://` addresses may not display inside the pane for security reasons. Use an `https://` address (for example through a tunnel to your NAS), or **Open in browser**.
@@ -128,15 +177,15 @@ ExCalibre only talks to the Calibre server address you enter, or reads the libra
 
 If you try this preview, it helps a lot to know:
 1. Whether **Test connection** worked, and with which source
-2. Whether the highlight count in a dump matches what you see in Calibre
+2. Whether new highlights showed up in the note while you read, and how long it took
 
 Please [open an issue](https://github.com/b2winus/excalibre/issues). You're welcome to attach a dump file, but remove any text you'd rather not share.
 
 ## Roadmap
 
-- **0.1** — Create a reading note per book from its highlights, grouped by chapter
-- **0.2** — Sync only new highlights, and keep the notes you've written
-- **0.3** — Local DB and Content Server together, polished
+- ~~**0.1** — A reading note per book, filled in while you read~~ ✓
+- **0.2** — Your own note templates; update notes when you edit a highlight's note in Calibre
+- **0.3** — Sync your whole library in one go
 - **0.4** — Jump from a highlight in your note to the same spot in the book
 - **0.5** — Link with [Bookdrop](https://github.com/b2winus/bookdrop) book notes
 

@@ -6,7 +6,7 @@ import http from "node:http";
 
 const here = path.dirname(new URL(import.meta.url).pathname);
 
-const hl = (uuid, text, extra = {}) => ({
+export const hl = (uuid, text, extra = {}) => ({
   type: "highlight",
   timestamp: extra.timestamp ?? "2026-11-20T12:00:00.000Z",
   uuid,
@@ -35,6 +35,15 @@ export const ANNOTS = {
   ],
   bookmark: { type: "bookmark", title: "책갈피 1", timestamp: "2026-11-20T12:00:00.000Z", pos_type: "epubcfi", pos: "epubcfi(/2/4)" },
 };
+
+/** 데스크톱 뷰어에서 하이라이트를 만든 것처럼 metadata.db에 한 줄 추가 */
+export async function addLocalHighlight(dbFile, bookId, annot, userType = "local", user = "viewer") {
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(dbFile);
+  db.prepare("INSERT INTO annotations (book, format, user_type, user, timestamp, annot_id, annot_type, annot_data, searchable_text) VALUES (?,?,?,?,?,?,?,?,?)")
+    .run(bookId, "EPUB", userType, user, Date.parse(annot.timestamp) / 1000, annot.uuid, "highlight", JSON.stringify(annot), annot.highlighted_text);
+  db.close();
+}
 
 export async function buildMetadataDb(outFile) {
   // 실제 Calibre처럼 FTS5가 있는 SQLite(Node 내장)로 만든다.
@@ -83,7 +92,9 @@ export function startMockServer({ users = { paul: "pw" }, auth = true } = {}) {
     1: { uuid: "book-uuid-1", title: "사랑에 관하여", authors: ["김철수"], identifiers: { isbn: "9788900000001" }, formats: ["epub"] },
     2: { uuid: "book-uuid-2", title: "The Gospel of John", authors: ["John,Apostle"], identifiers: {}, formats: ["epub", "pdf"] },
   };
-  const webAnnots = { paul: { 1: ANNOTS.web } };
+  const webAnnots = { paul: { 1: [...ANNOTS.web] } };
+  // 로그인 사용자별 최근 읽은 책 (Calibre처럼 epoch는 나노초)
+  const recentlyRead = { paul: [] };
 
   const server = http.createServer((req, res) => {
     log.push(req.url);
@@ -112,6 +123,12 @@ export function startMockServer({ users = { paul: "pw" }, auth = true } = {}) {
     const json = (o) => { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(o)); };
     const parts = url.pathname.split("/").filter(Boolean);
 
+    if (parts[0] === "interface-data" && parts[1] === "update") {
+      const out = { username: user, library_map: { Calibre_Library: "Calibre Library" }, translations: { hash: "t1", entries: {} } };
+      if (parts[2] === "t1") delete out.translations;
+      if (user) out.recently_read_by_user = recentlyRead[user] ?? [];
+      return json(out);
+    }
     if (url.pathname === "/ajax/library-info") return json({ library_map: { Calibre_Library: "Calibre Library" }, default_library: "Calibre_Library" });
     const libId = parts[0] === "ajax" ? parts[2] : parts[1];
     if (libId && libId !== "Calibre_Library") {
@@ -142,5 +159,14 @@ export function startMockServer({ users = { paul: "pw" }, auth = true } = {}) {
     }
     res.writeHead(404); res.end();
   });
-  return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve({ server, port: server.address().port, log })));
+  // 테스트에서 '리더에서 하이라이트를 만들었다' / '책장을 넘겼다'를 흉내낸다
+  const reader = {
+    highlight(user, bookId, annot) { ((webAnnots[user] ??= {})[bookId] ??= []).push(annot); },
+    turnPage(user, bookId, atMs = Date.now()) {
+      const list = (recentlyRead[user] ??= []).filter((x) => x.book_id !== bookId);
+      list.unshift({ library_id: "Calibre_Library", book_id: bookId, format: "EPUB", cfi: "/2", epoch: atMs * 1e6, pos_frac: 0.1, tooltip: "" });
+      recentlyRead[user] = list;
+    },
+  };
+  return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve({ server, port: server.address().port, log, reader })));
 }
