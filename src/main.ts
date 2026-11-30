@@ -146,6 +146,11 @@ export default class ExCalibrePlugin extends Plugin {
 		this.updateSyncStatus();
 	}
 
+	/** 서재 화면 설정을 바꿨을 때: 열린 서재 창을 새 방식으로 다시 그린다 (읽던 책은 그대로) */
+	refreshLibraryViews() {
+		for (const v of this.readerViews()) v.refreshLibrary();
+	}
+
 	/** 서재 목록에서 책을 열었을 때 — 로그인 여부와 상관없이 그 책의 하이라이트를 따라간다 */
 	onBookOpened(book: CalibreBook) {
 		this.liveSync.noteOpened(book);

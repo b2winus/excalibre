@@ -7,6 +7,7 @@ import { t } from "./i18n";
 
 export type ReaderLocation = "split" | "tab" | "sidebar";
 export type LanguageSetting = "auto" | "ko" | "en";
+export type LibraryView = "simple" | "calibre";
 
 export interface ExCalibreSettings {
 	language: LanguageSetting;
@@ -19,6 +20,7 @@ export interface ExCalibreSettings {
 	localUserTypes: CalibreUserType[];
 	debugFolder: string;
 	readerLocation: ReaderLocation;
+	libraryView: LibraryView;
 	noteFolder: string;
 	autoSync: boolean;
 	devTools: boolean;
@@ -35,6 +37,7 @@ export const DEFAULT_SETTINGS: ExCalibreSettings = {
 	localUserTypes: ["local", "web"],
 	debugFolder: "ExCalibre/_debug",
 	readerLocation: "split",
+	libraryView: "simple",
 	noteFolder: "ExCalibre",
 	autoSync: true,
 	devTools: false,
@@ -55,7 +58,7 @@ interface TextDef {
 }
 interface DropdownDef {
 	kind: "dropdown";
-	key: "language" | "sourceMode" | "readerLocation" | typeof USER_TYPES_KEY;
+	key: "language" | "sourceMode" | "readerLocation" | "libraryView" | typeof USER_TYPES_KEY;
 	name: string;
 	desc: string;
 	options: Record<string, string>;
@@ -162,6 +165,13 @@ function layout(): GroupDef[] {
 						sidebar: t("set.readerLocation.sidebar"),
 					},
 				},
+				{
+					kind: "dropdown",
+					key: "libraryView",
+					name: t("set.libraryView"),
+					desc: t("set.libraryView.desc"),
+					options: { simple: t("set.libraryView.simple"), calibre: t("set.libraryView.calibre") },
+				},
 			],
 		},
 		{
@@ -234,6 +244,7 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 		this.apply(key, value);
 		await this.plugin.saveSettings();
 		// 1.13+는 Obsidian이 선언형 설정을 그리므로 예전 방식으로 다시 그리지 않는다 (설정 창을 다시 열면 바뀜)
+		if (key === "libraryView") this.plugin.refreshLibraryViews();
 		if (key === "language") this.plugin.onLanguageChanged(() => {
 			if (!requireApiVersion("1.13.0")) this.display();
 		});
@@ -247,6 +258,7 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 		else if (key === "language") s.language = str as LanguageSetting;
 		else if (key === "sourceMode") s.sourceMode = str as SourceMode;
 		else if (key === "readerLocation") s.readerLocation = str as ReaderLocation;
+		else if (key === "libraryView") s.libraryView = str === "calibre" ? "calibre" : "simple";
 		else if (key === "debugFolder") s.debugFolder = str.trim() || DEFAULT_SETTINGS.debugFolder;
 		else if (key === "noteFolder") s.noteFolder = str.trim().replace(/^\/+|\/+$/g, "") || DEFAULT_SETTINGS.noteFolder;
 		else if (key === "localLibraryPath") s.localLibraryPath = str.trim();

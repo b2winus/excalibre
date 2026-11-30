@@ -48,6 +48,7 @@ const ko = {
 	// 서재 창
 	"reader.title": "Calibre 서재",
 	"reader.back": "서재로 돌아가기",
+	"reader.home": "Calibre 첫 화면",
 	"reader.import": "하이라이트 가져오기",
 	"reader.openInBrowser": "브라우저에서 열기",
 	"reader.search": "제목이나 저자로 찾기",
@@ -198,6 +199,11 @@ const ko = {
 	"set.readerLocation.split": "분할 화면 (오른쪽)",
 	"set.readerLocation.tab": "새 탭",
 	"set.readerLocation.sidebar": "오른쪽 사이드바",
+	"set.libraryView": "서재 화면",
+	"set.libraryView.desc":
+		"간단: ExCalibre가 보여 주는 표지 목록과 검색. Calibre 전체 화면: Calibre 웹 화면 그대로(분류·정렬 등 모든 메뉴). 전체 화면에서 연 책은 ExCalibre가 알 수 없어서, 로그인 없는 서버에서는 읽는 동안 자동 가져오기가 안 됩니다 (도구 막대의 가져오기 버튼은 됩니다).",
+	"set.libraryView.simple": "ExCalibre 목록 (간단)",
+	"set.libraryView.calibre": "Calibre 전체 화면",
 	"set.group.local": "내 컴퓨터의 Calibre 서재 (데스크톱)",
 	"set.localPath": "Calibre 서재 폴더",
 	"set.localPath.desc":
@@ -247,6 +253,7 @@ const en: Record<Key, string> = {
 
 	"reader.title": "Calibre library",
 	"reader.back": "Back to library",
+	"reader.home": "Calibre home",
 	"reader.import": "Import highlights",
 	"reader.openInBrowser": "Open in browser",
 	"reader.search": "Search by title or author",
@@ -391,6 +398,11 @@ const en: Record<Key, string> = {
 	"set.readerLocation.split": "Split pane (right)",
 	"set.readerLocation.tab": "New tab",
 	"set.readerLocation.sidebar": "Right sidebar",
+	"set.libraryView": "Library view",
+	"set.libraryView.desc":
+		"Simple: ExCalibre's own list with covers and search. Full Calibre: Calibre's web interface as is (categories, sorting and every menu). Books opened from the full Calibre view can't be identified by ExCalibre, so on a server without login, auto-import while reading doesn't work there (the toolbar's import button still does).",
+	"set.libraryView.simple": "ExCalibre list (simple)",
+	"set.libraryView.calibre": "Full Calibre",
 	"set.group.local": "Local Calibre library (desktop)",
 	"set.localPath": "Calibre library folder",
 	"set.localPath.desc":

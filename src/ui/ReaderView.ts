@@ -3,7 +3,7 @@ import type ExCalibrePlugin from "../main";
 import type { CalibreBook } from "../models";
 import type { ServerSource } from "../sources/ServerSource";
 import { describe } from "../sources/ServerSource";
-import { bookReaderUrl, trimBase } from "../reader/urls";
+import { bookReaderUrl, libraryHomeUrl } from "../reader/urls";
 import { t } from "../i18n";
 import { EXCALIBRE_ICON } from "./icon";
 
@@ -31,6 +31,7 @@ export class ReaderView extends ItemView {
 	private thumbUrls: string[] = [];
 
 	private backBtn!: HTMLElement;
+	private homeBtn!: HTMLElement;
 	private importBtn!: HTMLElement;
 	private browserBtn!: HTMLElement;
 	private titleEl!: HTMLElement;
@@ -97,6 +98,7 @@ export class ReaderView extends ItemView {
 	/** 화면 언어를 바꿨을 때 — 읽던 책은 그대로 두고 문구만 바꾼다 */
 	relabel() {
 		this.backBtn.setAttr("aria-label", t("reader.back"));
+		this.homeBtn.setAttr("aria-label", t("reader.home"));
 		this.importBtn.setAttr("aria-label", t("reader.import"));
 		this.browserBtn.setAttr("aria-label", t("reader.openInBrowser"));
 		if (this.mode === "library") void this.showLibrary();
@@ -116,6 +118,7 @@ export class ReaderView extends ItemView {
 			return b;
 		};
 		this.backBtn = button("arrow-left", t("reader.back"), () => void this.showLibrary());
+		this.homeBtn = button("home", t("reader.home"), () => void this.showLibrary());
 		this.titleEl = bar.createSpan({ cls: "excalibre-reader-title" });
 		this.statusEl = bar.createSpan({ cls: "excalibre-reader-status" });
 		this.importBtn = button("download", t("reader.import"), () => void this.plugin.importNow(this.currentBook));
@@ -124,10 +127,15 @@ export class ReaderView extends ItemView {
 
 	private currentUrl(): string {
 		const s = this.plugin.settings;
-		return this.currentBook ? bookReaderUrl(s.serverUrl, this.currentBook, s.libraryId) : `${trimBase(s.serverUrl)}/`;
+		return this.currentBook ? bookReaderUrl(s.serverUrl, this.currentBook, s.libraryId) : libraryHomeUrl(s.serverUrl, s.libraryId);
 	}
 
 	// ── 서재 목록 ────────────────────────────────────────────
+
+	/** 서재 화면 설정이 바뀌었을 때 — 읽던 책은 그대로 두고 서재 목록만 새 방식으로 */
+	refreshLibrary() {
+		if (this.mode === "library") void this.showLibrary();
+	}
 
 	async showLibrary() {
 		this.mode = "library";
@@ -137,9 +145,15 @@ export class ReaderView extends ItemView {
 
 		const server = this.server();
 		if (!server) {
+			this.homeBtn.hide();
 			this.showMessage(t("reader.noServer"), [t("reader.noServer.1"), t("reader.noServer.2")]);
 			return;
 		}
+		if (this.plugin.settings.libraryView === "calibre") {
+			this.showCalibreHome();
+			return;
+		}
+		this.homeBtn.hide();
 		this.bodyEl.empty();
 		const lib = this.bodyEl.createDiv({ cls: "excalibre-library" });
 		const search = lib.createEl("input", {
@@ -216,6 +230,29 @@ export class ReaderView extends ItemView {
 		this.thumbUrls = [];
 	}
 
+	/**
+	 * Calibre 전체 화면: Calibre 웹 화면을 그대로 띄운다 (분류·정렬 등 모든 메뉴).
+	 * 이 안에서 연 책은 다른 출처의 화면이라 ExCalibre가 알 수 없다 —
+	 * 로그인했거나 내 컴퓨터의 서재를 설정했다면 자동 가져오기가 그쪽으로 책을 찾는다.
+	 */
+	private showCalibreHome() {
+		this.homeBtn.show();
+		this.revokeThumbs();
+		this.bodyEl.empty();
+		const s = this.plugin.settings;
+		this.addFrame(libraryHomeUrl(s.serverUrl, s.libraryId));
+	}
+
+	private addFrame(src: string) {
+		if (Platform.isMobileApp && src.startsWith("http://")) {
+			this.bodyEl.createDiv({ cls: "excalibre-reader-hint", text: t("reader.mobileHttp") });
+		}
+		this.bodyEl.createEl("iframe", {
+			cls: "excalibre-reader-frame",
+			attr: { src, allow: "fullscreen; clipboard-write", referrerpolicy: "no-referrer" },
+		});
+	}
+
 	// ── 읽기 ────────────────────────────────────────────────
 
 	/** 책을 Calibre 웹 리더로 열고, 읽는 동안 하이라이트를 따라가게 한다 */
@@ -229,23 +266,12 @@ export class ReaderView extends ItemView {
 		this.book = book;
 		this.mode = "book";
 		this.backBtn.show();
+		this.homeBtn.hide();
 		this.titleEl.setText(book.title);
 
+		this.revokeThumbs();
 		this.bodyEl.empty();
-		if (Platform.isMobileApp && this.plugin.settings.serverUrl.startsWith("http://")) {
-			this.bodyEl.createDiv({
-				cls: "excalibre-reader-hint",
-				text: t("reader.mobileHttp"),
-			});
-		}
-		this.bodyEl.createEl("iframe", {
-			cls: "excalibre-reader-frame",
-			attr: {
-				src: bookReaderUrl(this.plugin.settings.serverUrl, book, lib),
-				allow: "fullscreen; clipboard-write",
-				referrerpolicy: "no-referrer",
-			},
-		});
+		this.addFrame(bookReaderUrl(this.plugin.settings.serverUrl, book, lib));
 		this.app.workspace.requestSaveLayout();
 		this.plugin.onBookOpened(book);
 	}

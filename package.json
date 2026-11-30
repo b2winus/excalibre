@@ -1,6 +1,6 @@
 {
   "name": "excalibre",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Read your Calibre library and sync your highlights and notes into your vault.",
   "main": "main.js",
   "scripts": {

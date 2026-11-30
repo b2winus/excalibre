@@ -55,6 +55,7 @@ That's it. Click the ⚔️ icon in the ribbon and open a book.
 - **Click a book** to read it. **←** takes you back to the library.
 - **Highlight as you read.** A notification tells you when highlights were added — click **Open** to jump to the note.
 - Toolbar: **Import highlights** (fetch the current book now) · **Open in browser**.
+- Prefer Calibre's own interface with categories and sorting? Set **Settings → Reading → Library view → Full Calibre**. (Books opened there can't be identified by ExCalibre, so on a server without login use the toolbar's import button.)
 
 ### Importing highlights
 
@@ -103,7 +104,7 @@ source: calibre
 | **Language** | Auto (follows Obsidian) / 한국어 / English |
 | **Calibre connection** | Server address · username & password (only if your server requires a login) · **Test connection** · library ID |
 | **Highlights** | Save location · auto-import while reading · where to import from (*Auto* is right for most people) |
-| **Reading** | Where the library opens: split pane / new tab / right sidebar |
+| **Reading** | Where the library opens: split pane / new tab / right sidebar · **Library view**: ExCalibre's simple list, or the **full Calibre** web interface with all its menus |
 | **Local Calibre library** *(desktop)* | To also import highlights from **Calibre's desktop viewer**: press **Find automatically** (reads Calibre's own settings) or **Browse** and pick `metadata.db` in your library folder. ExCalibre only reads it. |
 | **Developer** | Developer tools — only needed when reporting a problem |
 
@@ -197,6 +198,7 @@ If ExCalibre helps your reading, you can [buy me a coffee](https://buymeacoffee.
 - **책을 누르면** 바로 읽기 시작. **←**를 누르면 서재로 돌아갑니다.
 - **읽으면서 하이라이트하세요.** 노트에 들어가면 알림이 뜨고, **열기**를 누르면 노트로 이동합니다.
 - 도구 막대: **하이라이트 가져오기** (지금 읽는 책 바로 가져오기) · **브라우저에서 열기**
+- 분류·정렬 같은 Calibre 메뉴가 다 있는 화면이 좋다면 **설정 → 책 읽기 → 서재 화면 → Calibre 전체 화면**으로 바꾸세요. (거기서 연 책은 ExCalibre가 알 수 없어서, 로그인 없는 서버에서는 도구 막대의 가져오기 버튼을 써 주세요.)
 
 ### 하이라이트 가져오기
 
@@ -245,7 +247,7 @@ source: calibre
 | **언어** | 자동 (Obsidian 언어) / 한국어 / English |
 | **Calibre 연결** | 서버 주소 · 사용자 이름과 비밀번호 (로그인을 켠 서버만) · **연결 테스트** · 서재 ID |
 | **하이라이트** | 저장 위치 · 읽는 동안 자동 가져오기 · 가져올 곳 (보통 *자동*이면 됩니다) |
-| **책 읽기** | 서재 창 위치: 분할 화면 / 새 탭 / 오른쪽 사이드바 |
+| **책 읽기** | 서재 창 위치: 분할 화면 / 새 탭 / 오른쪽 사이드바 · **서재 화면**: ExCalibre 목록(간단) 또는 메뉴가 다 있는 **Calibre 전체 화면** |
 | **내 컴퓨터의 Calibre 서재** *(데스크톱)* | **Calibre 데스크톱 뷰어**에서 칠한 하이라이트도 가져오려면: **자동 찾기** (Calibre 설정에서 위치를 읽어 옴) 또는 **찾아보기**로 서재 폴더 안의 `metadata.db`를 고르세요. 읽기만 합니다. |
 | **개발자** | 개발자 도구 — 문제를 알릴 때만 필요 |
 
