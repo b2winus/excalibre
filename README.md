@@ -68,16 +68,16 @@ ExCalibre only **reads** a copy of `metadata.db`. It never writes to it, so it's
 
 ### 3. Check the connection
 
-Click the **📚 ExCalibre icon in the left ribbon → 연결 테스트 (Test connection)**, or run **ExCalibre: 연결 테스트** from the command palette.
+Click the **book icon (ExCalibre) in the left ribbon → 연결 테스트 (Test connection)**, or run **ExCalibre: 연결 테스트** from the command palette.
 
-You'll see ✅ or ❌ for each source, the number of books, and the available libraries. If you see ❌, check [Troubleshooting](#troubleshooting).
+You'll see a check mark ✓ or a cross ✗ for each source, the number of books, and the available libraries. If you see ✗, check [Troubleshooting](#troubleshooting).
 
 ## Using it
 
 | Where | Action | What it does |
 |---|---|---|
-| Ribbon 📚 or command palette | **연결 테스트** (Test connection) | Checks your Calibre connection and shows what was found |
-| Ribbon 📚 or command palette | **하이라이트 원본 덤프** (Dump highlights) | Pick a book. Its highlights are saved as a JSON file in `ExCalibre/_debug/` |
+| Ribbon book icon or command palette | **연결 테스트** (Test connection) | Checks your Calibre connection and shows what was found |
+| Ribbon book icon or command palette | **하이라이트 원본 덤프** (Dump highlights) | Pick a book. Its highlights are saved as a JSON file in `ExCalibre/_debug/` |
 
 The dump is a developer tool for this preview. It shows exactly what ExCalibre received from Calibre: the text, notes, color and chapter of each highlight.
 

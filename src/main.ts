@@ -14,8 +14,8 @@ export default class ExCalibrePlugin extends Plugin {
 		await this.loadSettings();
 		this.addSettingTab(new ExCalibreSettingTab(this.app, this));
 
-		// 왼쪽 사이드바 리본 — 누르면 ExCalibre 메뉴가 열린다
-		this.addRibbonIcon("library", "ExCalibre", (evt) => this.openRibbonMenu(evt));
+		// 왼쪽 사이드바 리본 — 테마 글자색을 따르는 단순한 흑백 책 아이콘. 누르면 ExCalibre 메뉴가 열린다
+		this.addRibbonIcon("book", "ExCalibre", (evt) => this.openRibbonMenu(evt));
 
 		this.addCommand({
 			id: "test-connection",

@@ -1,2 +1,7 @@
-/* ExCalibre — 0단계에서는 스타일 없음 */
+/* ExCalibre */
 .excalibre-book-suggestion small { color: var(--text-muted); display: block; }
+
+/* 연결 테스트 결과: 컬러 이모지 대신 테마 색을 따르는 흑백 아이콘 */
+.excalibre-report-title { display: inline-flex; align-items: center; gap: var(--size-4-1); }
+.excalibre-report-icon { display: inline-flex; }
+.excalibre-report-icon svg { width: var(--icon-s); height: var(--icon-s); }

@@ -1,4 +1,4 @@
-import { type App, Modal, Notice, TFile, normalizePath } from "obsidian";
+import { type App, Modal, Notice, TFile, normalizePath, setIcon } from "obsidian";
 import type { CalibreBook, ConnectionReport } from "../models";
 import type { CalibreSource } from "../sources/CalibreSource";
 import { describe } from "../sources/ServerSource";
@@ -13,7 +13,9 @@ export class ReportModal extends Modal {
 		contentEl.createEl("h3", { text: "ExCalibre 연결 테스트" });
 		for (const r of this.reports) {
 			const p = contentEl.createEl("p");
-			p.createEl("strong", { text: `${r.ok ? "✅" : "❌"} ${r.source === "server" ? "Content Server" : "로컬 DB"}` });
+			const title = p.createEl("strong", { cls: "excalibre-report-title" });
+			setIcon(title.createSpan({ cls: "excalibre-report-icon" }), r.ok ? "check" : "x");
+			title.appendText(r.source === "server" ? "Content Server" : "로컬 DB");
 			p.createEl("br");
 			p.appendText(r.message);
 			if (r.libraries) {
