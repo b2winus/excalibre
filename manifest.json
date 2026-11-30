@@ -1,9 +1,9 @@
 {
   "id": "excalibre",
   "name": "ExCalibre",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "minAppVersion": "1.5.0",
-  "description": "Read your Calibre library in Obsidian and bring highlights into your notes.",
+  "description": "Read your Calibre library and sync your highlights and notes into your vault.",
   "author": "b2winus",
   "authorUrl": "https://github.com/b2winus",
   "fundingUrl": "https://buymeacoffee.com/4h9fg59wsgd",

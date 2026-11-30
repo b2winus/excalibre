@@ -8,27 +8,29 @@ export const obsidianFetcher: Fetcher = async (req) => {
 	const res = await requestUrl({ url: req.url, method: req.method ?? "GET", headers: req.headers, throw: false });
 	const headers: Record<string, string> = {};
 	for (const [k, v] of Object.entries(res.headers ?? {})) headers[k.toLowerCase()] = String(v);
-	let text = "";
-	try {
-		text = res.text;
-	} catch {
-		text = "";
-	}
-	return { status: res.status, headers, text };
+	return { status: res.status, headers, text: readText(res) };
 };
+
+/** 본문이 텍스트가 아니면(빈 응답 등) res.text 접근이 예외를 던질 수 있다 */
+function readText(res: { text: string }): string {
+	try {
+		return res.text;
+	} catch {
+		return "";
+	}
+}
 
 let sqlPromise: Promise<SqlJsStatic> | null = null;
 
-/** 로컬 DB 의존성 — 데스크톱에서만 만들어진다. 모바일이면 null */
+/**
+ * 로컬 DB 의존성 — 데스크톱 앱에서만 만들어진다. 모바일이면 null.
+ * Node 모듈(fs, path, os)은 이 안에서만 동적 import 하므로 모바일에서는 불러오지 않는다.
+ */
 export function desktopLocalDeps(): LocalDbDeps | null {
 	if (!Platform.isDesktopApp) return null;
 	return {
 		readDb: async (libraryPath) => {
-			// eslint-disable-next-line @typescript-eslint/no-var-requires
-			const fs = require("fs") as typeof import("fs");
-			// eslint-disable-next-line @typescript-eslint/no-var-requires
-			const path = require("path") as typeof import("path");
-			const os = require("os") as typeof import("os");
+			const [fs, path, os] = await Promise.all([import("fs"), import("path"), import("os")]);
 			const expanded = libraryPath.startsWith("~") ? path.join(os.homedir(), libraryPath.slice(1)) : libraryPath;
 			const file = expanded.endsWith("metadata.db") ? expanded : path.join(expanded, "metadata.db");
 			const buf = await fs.promises.readFile(file);
@@ -41,7 +43,7 @@ export function desktopLocalDeps(): LocalDbDeps | null {
 					import("sql.js/dist/sql-wasm-browser.js"),
 					import("sql.js/dist/sql-wasm-browser.wasm"),
 				]);
-				return (initSqlJs as unknown as (cfg: object) => Promise<SqlJsStatic>)({ wasmBinary });
+				return initSqlJs({ wasmBinary });
 			})();
 			return sqlPromise;
 		},

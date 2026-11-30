@@ -34,9 +34,8 @@ export default class ExCalibrePlugin extends Plugin {
 					new ReportModal(this.app, res.reports, null).open();
 					return;
 				}
-				new BookSuggestModal(this.app, source, async (book) => {
-					await dumpHighlights(this.app, source, book, this.settings.debugFolder);
-					source.dispose?.();
+				new BookSuggestModal(this.app, source, (book) => {
+					void dumpHighlights(this.app, source, book, this.settings.debugFolder).finally(() => source.dispose?.());
 				}).open();
 			},
 		});
@@ -64,7 +63,8 @@ export default class ExCalibrePlugin extends Plugin {
 	}
 
 	async loadSettings() {
-		this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+		const saved = (await this.loadData()) as Partial<ExCalibreSettings> | null;
+		this.settings = { ...DEFAULT_SETTINGS, ...(saved ?? {}) };
 	}
 
 	async saveSettings() {

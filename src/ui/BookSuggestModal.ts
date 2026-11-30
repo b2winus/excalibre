@@ -39,7 +39,7 @@ export class BookSuggestModal extends SuggestModal<CalibreBook> {
 
 	renderSuggestion(book: CalibreBook, el: HTMLElement) {
 		el.addClass("excalibre-book-suggestion");
-		el.createEl("div", { text: book.title });
+		el.createDiv({ text: book.title });
 		el.createEl("small", { text: `${book.authors.join(", ")} · ${book.formats.join("/") || "포맷 없음"} · #${book.id}` });
 	}
 

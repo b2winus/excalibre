@@ -42,7 +42,7 @@ export class ServerSource implements CalibreSource {
 		let res;
 		try {
 			res = await this.http.get(this.base + path);
-		} catch (e) {
+		} catch {
 			throw new SourceError(
 				`서버에 연결할 수 없습니다 (${this.base})`,
 				"Calibre에서 '연결/공유 → 콘텐츠 서버 시작'이 켜져 있는지, 주소와 포트가 맞는지 확인하세요.",

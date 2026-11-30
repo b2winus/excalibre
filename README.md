@@ -1,6 +1,6 @@
 # ExCalibre
 
-Read your Calibre library in Obsidian and bring your highlights into your notes.
+Read your Calibre library and sync your highlights and notes into your vault.
 
 > **Status: 0.0.1 — Phase 0 (verification build).** Only two developer commands exist yet. Notes are not created.
 

@@ -14,7 +14,7 @@ export function normalizeHighlight(
 ): CalibreHighlight | null {
 	if (!raw || typeof raw !== "object") return null;
 	const a = raw as Record<string, unknown>;
-	if (String(a.type ?? "").toLowerCase() !== "highlight") return null;
+	if (typeof a.type !== "string" || a.type.toLowerCase() !== "highlight") return null;
 	if (a.removed) return null;
 	const uuid = typeof a.uuid === "string" ? a.uuid : "";
 	const text = typeof a.highlighted_text === "string" ? a.highlighted_text : "";

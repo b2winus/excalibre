@@ -1,4 +1,4 @@
-import { type App, Platform, PluginSettingTab, Setting } from "obsidian";
+import { type App, Platform, PluginSettingTab, Setting, type SettingDefinitionItem } from "obsidian";
 import type ExCalibrePlugin from "./main";
 import type { SourceMode } from "./sources/resolveSource";
 import type { CalibreUserType } from "./models";
@@ -25,114 +25,215 @@ export const DEFAULT_SETTINGS: ExCalibreSettings = {
 	debugFolder: "ExCalibre/_debug",
 };
 
+/** 설정 화면에서만 쓰는 가상 키 — localUserTypes 배열을 드롭다운 하나로 보여 준다 */
+const USER_TYPES_KEY = "localUserTypesChoice";
+type UserTypesChoice = "both" | CalibreUserType;
+
+type TextKey = "serverUrl" | "libraryId" | "username" | "localLibraryPath" | "debugFolder";
+
+interface TextDef {
+	kind: "text";
+	key: TextKey;
+	name: string;
+	desc: string;
+	placeholder?: string;
+}
+interface DropdownDef {
+	kind: "dropdown";
+	key: "sourceMode" | typeof USER_TYPES_KEY;
+	name: string;
+	desc: string;
+	options: Record<string, string>;
+}
+interface PasswordDef {
+	kind: "password";
+	name: string;
+	desc: string;
+}
+type RowDef = TextDef | DropdownDef | PasswordDef;
+interface GroupDef {
+	heading?: string;
+	desktopOnly?: boolean;
+	rows: RowDef[];
+}
+
+/**
+ * 설정 항목 목록 — 1.13+의 선언형 설정(getSettingDefinitions)과
+ * 예전 버전용 display()가 모두 이 목록 하나에서 만들어진다.
+ */
+function layout(): GroupDef[] {
+	const sourceOptions: Record<string, string> = { auto: "자동", server: "Content Server만" };
+	if (Platform.isDesktopApp) {
+		sourceOptions.local = "로컬 DB만 (metadata.db)";
+		sourceOptions.both = "둘 다 합치기";
+	}
+	return [
+		{
+			rows: [
+				{
+					kind: "dropdown",
+					key: "sourceMode",
+					name: "가져오기 방식",
+					desc: "자동: 서버에 먼저 연결하고, 안 되면 데스크톱에서 로컬 DB를 읽습니다. 둘 다: 두 곳의 하이라이트를 합칩니다.",
+					options: sourceOptions,
+				},
+			],
+		},
+		{
+			heading: "Content Server",
+			rows: [
+				{
+					kind: "text",
+					key: "serverUrl",
+					name: "서버 주소",
+					desc: "Calibre → 연결/공유 → 콘텐츠 서버 시작. NAS에 띄웠다면 그 주소를 넣으세요.",
+					placeholder: "http://localhost:8080",
+				},
+				{
+					kind: "text",
+					key: "libraryId",
+					name: "서재 ID",
+					desc: "비우면 서버의 기본 서재를 씁니다. '연결 테스트' 명령으로 목록을 볼 수 있습니다.",
+				},
+				{
+					kind: "text",
+					key: "username",
+					name: "사용자 이름",
+					desc: "서버에 인증을 켰다면 입력하세요. 하이라이트는 이 사용자 기준으로 가져옵니다 (비우면 익명 '*').",
+				},
+				{ kind: "password", name: "비밀번호", desc: "vault의 플러그인 설정 파일(data.json)에 저장됩니다." },
+			],
+		},
+		{
+			heading: "로컬 DB (데스크톱 전용)",
+			desktopOnly: true,
+			rows: [
+				{
+					kind: "text",
+					key: "localLibraryPath",
+					name: "Calibre 서재 폴더",
+					desc: "metadata.db가 들어 있는 폴더의 전체 경로. 읽기만 하고 절대 쓰지 않습니다.",
+					placeholder: "/Users/me/Calibre Library",
+				},
+				{
+					kind: "dropdown",
+					key: USER_TYPES_KEY,
+					name: "포함할 하이라이트",
+					desc: "데스크톱 뷰어(local)와 웹 뷰어(web)의 하이라이트는 Calibre 안에서 따로 저장됩니다.",
+					options: { both: "둘 다", local: "데스크톱 뷰어만", web: "웹 뷰어만" },
+				},
+			],
+		},
+		{
+			heading: "개발용",
+			rows: [
+				{
+					kind: "text",
+					key: "debugFolder",
+					name: "디버그 폴더",
+					desc: "'하이라이트 원본 덤프' 명령이 JSON을 저장하는 vault 폴더",
+				},
+			],
+		},
+	];
+}
+
 export class ExCalibreSettingTab extends PluginSettingTab {
 	constructor(app: App, private plugin: ExCalibrePlugin) {
 		super(app, plugin);
 	}
 
+	/** Obsidian 1.13+ : 선언형 설정 (설정 검색에 나타남) */
+	getSettingDefinitions(): SettingDefinitionItem[] {
+		return layout().map((g) => ({
+			type: "group" as const,
+			heading: g.heading,
+			visible: g.desktopOnly ? Platform.isDesktopApp : true,
+			items: g.rows.map((r): SettingDefinitionItem => {
+				if (r.kind === "password") {
+					return { name: r.name, desc: r.desc, render: (setting: Setting) => this.addPassword(setting) };
+				}
+				if (r.kind === "dropdown") {
+					return { name: r.name, desc: r.desc, control: { type: "dropdown", key: r.key, options: r.options } };
+				}
+				return { name: r.name, desc: r.desc, control: { type: "text", key: r.key, placeholder: r.placeholder } };
+			}),
+		})) as SettingDefinitionItem[];
+	}
+
+	getControlValue(key: string): unknown {
+		const s = this.plugin.settings;
+		if (key === USER_TYPES_KEY) return userTypesChoice(s.localUserTypes);
+		return s[key as keyof ExCalibreSettings];
+	}
+
+	async setControlValue(key: string, value: unknown): Promise<void> {
+		this.apply(key, value);
+		await this.plugin.saveSettings();
+	}
+
+	/** 값 하나를 설정에 반영한다 (두 방식 공용) */
+	private apply(key: string, value: unknown) {
+		const s = this.plugin.settings;
+		const str = typeof value === "string" ? value : "";
+		if (key === USER_TYPES_KEY) s.localUserTypes = fromChoice(str as UserTypesChoice);
+		else if (key === "sourceMode") s.sourceMode = str as SourceMode;
+		else if (key === "debugFolder") s.debugFolder = str.trim() || DEFAULT_SETTINGS.debugFolder;
+		else if (isTextKey(key)) s[key] = str.trim();
+	}
+
+	private textValue(key: string): string {
+		const v = this.getControlValue(key);
+		return typeof v === "string" ? v : "";
+	}
+
+	private addPassword(setting: Setting) {
+		setting.addText((t) => {
+			t.inputEl.type = "password";
+			t.setValue(this.plugin.settings.password).onChange(async (v) => {
+				this.plugin.settings.password = v;
+				await this.plugin.saveSettings();
+			});
+		});
+	}
+
+	/** Obsidian 1.13 미만용 — getSettingDefinitions가 있으면 호출되지 않는다 */
 	display(): void {
 		const { containerEl } = this;
-		const s = this.plugin.settings;
-		const save = () => this.plugin.saveSettings();
 		containerEl.empty();
-
-		new Setting(containerEl)
-			.setName("가져오기 방식")
-			.setDesc("자동: 서버에 먼저 연결하고, 안 되면 데스크톱에서 로컬 DB를 읽습니다. 둘 다: 두 곳의 하이라이트를 합칩니다.")
-			.addDropdown((d) => {
-				d.addOption("auto", "자동");
-				d.addOption("server", "Content Server만");
-				if (Platform.isDesktopApp) {
-					d.addOption("local", "로컬 DB만 (metadata.db)");
-					d.addOption("both", "둘 다 합치기");
+		for (const g of layout()) {
+			if (g.desktopOnly && !Platform.isDesktopApp) continue;
+			if (g.heading) new Setting(containerEl).setName(g.heading).setHeading();
+			for (const r of g.rows) {
+				const setting = new Setting(containerEl).setName(r.name).setDesc(r.desc);
+				if (r.kind === "password") {
+					this.addPassword(setting);
+				} else if (r.kind === "dropdown") {
+					setting.addDropdown((d) =>
+						d
+							.addOptions(r.options)
+							.setValue(this.textValue(r.key))
+							.onChange((v) => this.setControlValue(r.key, v)),
+					);
+				} else {
+					setting.addText((t) => {
+						if (r.placeholder) t.setPlaceholder(r.placeholder);
+						t.setValue(this.textValue(r.key)).onChange((v) => this.setControlValue(r.key, v));
+					});
 				}
-				d.setValue(s.sourceMode).onChange(async (v) => {
-					s.sourceMode = v as SourceMode;
-					await save();
-				});
-			});
-
-		new Setting(containerEl).setName("Content Server").setHeading();
-
-		new Setting(containerEl)
-			.setName("서버 주소")
-			.setDesc("Calibre → 연결/공유 → 콘텐츠 서버 시작. NAS에 띄웠다면 그 주소를 넣으세요.")
-			.addText((t) =>
-				t.setPlaceholder("http://localhost:8080").setValue(s.serverUrl).onChange(async (v) => {
-					s.serverUrl = v.trim();
-					await save();
-				}),
-			);
-
-		new Setting(containerEl)
-			.setName("서재 ID")
-			.setDesc("비우면 서버의 기본 서재를 씁니다. '연결 테스트' 명령으로 목록을 볼 수 있습니다.")
-			.addText((t) =>
-				t.setValue(s.libraryId).onChange(async (v) => {
-					s.libraryId = v.trim();
-					await save();
-				}),
-			);
-
-		new Setting(containerEl)
-			.setName("사용자 이름")
-			.setDesc("서버에 인증을 켰다면 입력하세요. 하이라이트는 이 사용자 기준으로 가져옵니다 (비우면 익명 '*').")
-			.addText((t) =>
-				t.setValue(s.username).onChange(async (v) => {
-					s.username = v.trim();
-					await save();
-				}),
-			);
-
-		new Setting(containerEl)
-			.setName("비밀번호")
-			.setDesc("vault의 플러그인 설정 파일(data.json)에 저장됩니다.")
-			.addText((t) => {
-				t.inputEl.type = "password";
-				t.setValue(s.password).onChange(async (v) => {
-					s.password = v;
-					await save();
-				});
-			});
-
-		if (Platform.isDesktopApp) {
-			new Setting(containerEl).setName("로컬 DB (데스크톱 전용)").setHeading();
-
-			new Setting(containerEl)
-				.setName("Calibre 서재 폴더")
-				.setDesc("metadata.db가 들어 있는 폴더의 전체 경로. 읽기만 하고 절대 쓰지 않습니다.")
-				.addText((t) =>
-					t.setPlaceholder("/Users/me/Calibre Library").setValue(s.localLibraryPath).onChange(async (v) => {
-						s.localLibraryPath = v.trim();
-						await save();
-					}),
-				);
-
-			new Setting(containerEl)
-				.setName("포함할 하이라이트")
-				.setDesc("데스크톱 뷰어(local)와 웹 뷰어(web)의 하이라이트는 Calibre 안에서 따로 저장됩니다.")
-				.addDropdown((d) =>
-					d
-						.addOption("both", "둘 다")
-						.addOption("local", "데스크톱 뷰어만")
-						.addOption("web", "웹 뷰어만")
-						.setValue(s.localUserTypes.length === 2 ? "both" : s.localUserTypes[0])
-						.onChange(async (v) => {
-							s.localUserTypes = v === "both" ? ["local", "web"] : [v as CalibreUserType];
-							await save();
-						}),
-				);
+			}
 		}
-
-		new Setting(containerEl).setName("개발용").setHeading();
-		new Setting(containerEl)
-			.setName("디버그 폴더")
-			.setDesc("'하이라이트 원본 덤프' 명령이 JSON을 저장하는 vault 폴더")
-			.addText((t) =>
-				t.setValue(s.debugFolder).onChange(async (v) => {
-					s.debugFolder = v.trim() || DEFAULT_SETTINGS.debugFolder;
-					await save();
-				}),
-			);
 	}
+}
+
+function isTextKey(key: string): key is TextKey {
+	return ["serverUrl", "libraryId", "username", "localLibraryPath", "debugFolder"].includes(key);
+}
+
+function userTypesChoice(types: CalibreUserType[]): UserTypesChoice {
+	return types.length === 1 ? types[0] : "both";
+}
+
+function fromChoice(c: UserTypesChoice): CalibreUserType[] {
+	return c === "both" ? ["local", "web"] : [c];
 }

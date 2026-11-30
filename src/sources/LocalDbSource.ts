@@ -1,7 +1,7 @@
 import type { Database, SqlJsStatic } from "sql.js";
 import type { CalibreBook, CalibreHighlight, CalibreUserType, ConnectionReport } from "../models";
 import { type CalibreSource, SourceError } from "./CalibreSource";
-import { normalizeHighlight } from "./normalize";
+import { mergeHighlights, normalizeHighlight } from "./normalize";
 
 export interface LocalDbSourceOptions {
 	/** Calibre 서재 폴더 (metadata.db가 들어 있는 폴더) */
@@ -155,7 +155,8 @@ export class LocalDbSource implements CalibreSource {
 			});
 			if (h) out.push(h);
 		}
-		return out;
+		// 데스크톱 뷰어가 서버 사용자와 동기화하면 같은 uuid가 local/web 두 줄로 저장된다
+		return mergeHighlights(out);
 	}
 
 	dispose() {

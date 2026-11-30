@@ -1,23 +1,28 @@
 {
   "name": "excalibre",
-  "version": "0.0.1",
-  "description": "Read your Calibre library in Obsidian and bring highlights into your notes.",
+  "version": "0.0.2",
+  "description": "Read your Calibre library and sync your highlights and notes into your vault.",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",
     "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
-    "test": "node test/build.mjs && node --no-warnings --test test/sources.test.mjs"
+    "test": "node test/build.mjs && node --no-warnings --test test/sources.test.mjs",
+    "lint": "eslint ."
   },
   "author": "b2winus",
   "license": "MIT",
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^22.0.0",
     "@types/sql.js": "^1.4.9",
-    "builtin-modules": "^4.0.0",
     "esbuild": "^0.24.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-obsidianmd": "^0.6.0",
+    "globals": "^17.14.0",
     "obsidian": "latest",
     "tslib": "^2.8.0",
-    "typescript": "^5.6.0"
+    "typescript": "^5.6.0",
+    "typescript-eslint": "^8.74.0"
   },
   "dependencies": {
     "sql.js": "^1.11.0"

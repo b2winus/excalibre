@@ -3,6 +3,7 @@ declare module "*.wasm" {
 	export default bytes;
 }
 declare module "sql.js/dist/sql-wasm-browser.js" {
-	const initSqlJs: unknown;
+	import type { SqlJsStatic } from "sql.js";
+	const initSqlJs: (config?: { wasmBinary?: Uint8Array; locateFile?: (file: string) => string }) => Promise<SqlJsStatic>;
 	export default initSqlJs;
 }

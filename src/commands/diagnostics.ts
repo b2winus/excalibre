@@ -1,4 +1,4 @@
-import { type App, Modal, Notice, normalizePath } from "obsidian";
+import { type App, Modal, Notice, TFile, normalizePath } from "obsidian";
 import type { CalibreBook, ConnectionReport } from "../models";
 import type { CalibreSource } from "../sources/CalibreSource";
 import { describe } from "../sources/ServerSource";
@@ -52,8 +52,9 @@ export async function dumpHighlights(app: App, source: CalibreSource, book: Cali
 		const safeTitle = book.title.replace(/[\\/:*?"<>|#^[\]]/g, " ").slice(0, 60).trim();
 		const path = normalizePath(`${dir}/${book.id} - ${safeTitle}.json`);
 		const text = JSON.stringify(payload, null, 2);
-		const existing = app.vault.getFileByPath(path);
-		if (existing) await app.vault.modify(existing, text);
+		// getFileByPath는 1.5.7부터라서 minAppVersion(1.5.0)에서도 되는 방식으로 찾는다
+		const existing = app.vault.getAbstractFileByPath(path);
+		if (existing instanceof TFile) await app.vault.modify(existing, text);
 		else await app.vault.create(path, text);
 		new Notice(`ExCalibre: 하이라이트 ${highlights.length}개 → ${path}`);
 		if (highlights.length === 0) {
