@@ -1,0 +1,25 @@
+{
+  "name": "excalibre",
+  "version": "0.0.1",
+  "description": "Read your Calibre library in Obsidian and bring highlights into your notes.",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+    "test": "node test/build.mjs && node --no-warnings --test test/sources.test.mjs"
+  },
+  "author": "b2winus",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/sql.js": "^1.4.9",
+    "builtin-modules": "^4.0.0",
+    "esbuild": "^0.24.0",
+    "obsidian": "latest",
+    "tslib": "^2.8.0",
+    "typescript": "^5.6.0"
+  },
+  "dependencies": {
+    "sql.js": "^1.11.0"
+  }
+}

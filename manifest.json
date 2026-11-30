@@ -1,0 +1,11 @@
+{
+  "id": "excalibre",
+  "name": "ExCalibre",
+  "version": "0.0.1",
+  "minAppVersion": "1.5.0",
+  "description": "Read your Calibre library in Obsidian and bring highlights into your notes.",
+  "author": "b2winus",
+  "authorUrl": "https://github.com/b2winus",
+  "fundingUrl": "https://buymeacoffee.com/4h9fg59wsgd",
+  "isDesktopOnly": false
+}

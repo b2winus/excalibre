@@ -1,0 +1,172 @@
+import type { CalibreBook, CalibreHighlight, ConnectionReport, LibraryInfo } from "../models";
+import { AuthClient, type Credentials, type Fetcher } from "../http/client";
+import { type CalibreSource, SourceError } from "./CalibreSource";
+import { normalizeHighlight } from "./normalize";
+
+export interface ServerSourceOptions {
+	baseUrl: string; // 예: http://192.168.0.10:8080
+	libraryId?: string; // 비우면 서버 기본 서재
+	credentials?: Credentials | null;
+}
+
+/**
+ * 방식 A — Calibre Content Server (HTTP).
+ * 사용하는 엔드포인트 (calibre 9.19 소스 기준, 비공개·비안정 API):
+ *   GET /ajax/library-info
+ *   GET /ajax/search/{library_id}?query=&num=&sort=
+ *   GET /ajax/books/{library_id}?ids=1,2&category_urls=false
+ *   GET /book-get-annotations/{library_id}/{id-FMT_id-FMT}
+ *
+ * 주의: book-get-annotations는 user_type='web' 이고 user=로그인 사용자(익명이면 '*')인
+ * 하이라이트만 돌려준다. 데스크톱 뷰어(local) 하이라이트는 뷰어 설정에서
+ * "콘텐츠 서버 사용자와 동기화"를 켜야 여기로 들어온다.
+ */
+export class ServerSource implements CalibreSource {
+	readonly kind = "server" as const;
+	private http: AuthClient;
+	private base: string;
+	private libraryId?: string;
+
+	constructor(fetcher: Fetcher, private opts: ServerSourceOptions) {
+		this.base = opts.baseUrl.replace(/\/+$/, "");
+		this.libraryId = opts.libraryId?.trim() || undefined;
+		const creds = opts.credentials?.username ? opts.credentials : null;
+		this.http = new AuthClient(fetcher, creds);
+	}
+
+	private get user(): string {
+		return this.opts.credentials?.username || "*";
+	}
+
+	private async json<T>(path: string): Promise<T> {
+		let res;
+		try {
+			res = await this.http.get(this.base + path);
+		} catch (e) {
+			throw new SourceError(
+				`서버에 연결할 수 없습니다 (${this.base})`,
+				"Calibre에서 '연결/공유 → 콘텐츠 서버 시작'이 켜져 있는지, 주소와 포트가 맞는지 확인하세요.",
+			);
+		}
+		if (res.status === 401) throw new SourceError("인증 실패 (401)", "설정의 사용자 이름/비밀번호를 확인하세요.");
+		if (res.status === 404) throw new SourceError(`찾을 수 없음 (404): ${path}`, "서재 ID가 맞는지 확인하세요.");
+		if (res.status >= 400) throw new SourceError(`서버 오류 ${res.status}: ${path}`);
+		try {
+			return JSON.parse(res.text) as T;
+		} catch {
+			throw new SourceError(`JSON이 아닌 응답: ${path}`, "주소가 Calibre 콘텐츠 서버가 맞는지 확인하세요.");
+		}
+	}
+
+	async libraryInfo(): Promise<LibraryInfo> {
+		const r = await this.json<{ library_map: Record<string, string>; default_library?: string }>("/ajax/library-info");
+		return { libraries: r.library_map ?? {}, defaultLibrary: r.default_library };
+	}
+
+	private async lib(): Promise<string> {
+		if (this.libraryId) return this.libraryId;
+		const info = await this.libraryInfo();
+		const id = info.defaultLibrary ?? Object.keys(info.libraries)[0];
+		if (!id) throw new SourceError("서버에 서재가 없습니다.");
+		this.libraryId = id;
+		return id;
+	}
+
+	async testConnection(): Promise<ConnectionReport> {
+		try {
+			const libraries = await this.libraryInfo();
+			const lib = this.libraryId ?? libraries.defaultLibrary ?? Object.keys(libraries.libraries)[0];
+			if (this.libraryId && !(this.libraryId in libraries.libraries)) {
+				return { ok: false, source: "server", message: `서재 '${this.libraryId}'가 서버에 없습니다.`, libraries };
+			}
+			this.libraryId = lib;
+			const s = await this.json<{ total_num: number }>(`/ajax/search/${enc(lib)}?num=0`);
+			return {
+				ok: true,
+				source: "server",
+				message: `서버 연결 성공 · 서재 '${libraries.libraries[lib] ?? lib}' · 책 ${s.total_num}권 · 사용자 ${this.user}`,
+				libraries,
+				bookCount: s.total_num,
+			};
+		} catch (e) {
+			return { ok: false, source: "server", message: describe(e) };
+		}
+	}
+
+	async searchBooks(query: string, limit = 30): Promise<CalibreBook[]> {
+		const lib = await this.lib();
+		const q = new URLSearchParams({
+			query: query.trim(),
+			num: String(limit),
+			sort: query.trim() ? "title" : "last_modified",
+			sort_order: query.trim() ? "asc" : "desc",
+		});
+		const s = await this.json<{ book_ids: number[] }>(`/ajax/search/${enc(lib)}?${q}`);
+		if (!s.book_ids?.length) return [];
+		return this.fetchBooks(lib, s.book_ids);
+	}
+
+	async getBook(bookId: number): Promise<CalibreBook | null> {
+		const lib = await this.lib();
+		return (await this.fetchBooks(lib, [bookId]))[0] ?? null;
+	}
+
+	private async fetchBooks(lib: string, ids: number[]): Promise<CalibreBook[]> {
+		const r = await this.json<Record<string, RawAjaxBook | null>>(
+			`/ajax/books/${enc(lib)}?ids=${ids.join(",")}&category_urls=false`,
+		);
+		const out: CalibreBook[] = [];
+		for (const id of ids) {
+			const b = r[String(id)];
+			if (!b) continue;
+			out.push({
+				id,
+				uuid: b.uuid,
+				title: b.title ?? `(제목 없음 #${id})`,
+				authors: b.authors ?? [],
+				isbn: b.identifiers?.isbn,
+				formats: (b.formats ?? []).map((f) => f.toUpperCase()),
+			});
+		}
+		return out;
+	}
+
+	async getRawAnnotations(book: CalibreBook): Promise<unknown> {
+		const lib = await this.lib();
+		if (!book.formats.length) return {};
+		const which = book.formats.map((f) => `${book.id}-${f}`).join("_");
+		return this.json<Record<string, RawAnnotEntry>>(`/book-get-annotations/${enc(lib)}/${which}`);
+	}
+
+	async getHighlights(book: CalibreBook): Promise<CalibreHighlight[]> {
+		const raw = (await this.getRawAnnotations(book)) as Record<string, RawAnnotEntry>;
+		const out: CalibreHighlight[] = [];
+		for (const [key, entry] of Object.entries(raw)) {
+			const format = key.split(":")[1] ?? "";
+			for (const a of entry?.annotations_map?.highlight ?? []) {
+				const h = normalizeHighlight(a, { bookId: book.id, format, source: "server", userType: "web", user: this.user });
+				if (h) out.push(h);
+			}
+		}
+		return out;
+	}
+}
+
+interface RawAjaxBook {
+	uuid?: string;
+	title?: string;
+	authors?: string[];
+	identifiers?: Record<string, string>;
+	formats?: string[];
+}
+interface RawAnnotEntry {
+	last_read_positions?: unknown[];
+	annotations_map?: { highlight?: unknown[]; bookmark?: unknown[] };
+}
+
+const enc = encodeURIComponent;
+
+export function describe(e: unknown): string {
+	if (e instanceof SourceError) return e.hint ? `${e.message} — ${e.hint}` : e.message;
+	return e instanceof Error ? e.message : String(e);
+}
