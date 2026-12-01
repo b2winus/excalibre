@@ -1,4 +1,4 @@
-import { Menu, Notice, Platform, Plugin, type WorkspaceLeaf, moment } from "obsidian";
+import { Menu, Notice, Platform, Plugin, type TFile, type WorkspaceLeaf, moment } from "obsidian";
 import { DEFAULT_SETTINGS, type ExCalibreSettings, ExCalibreSettingTab } from "./settings";
 import { desktopLocalDeps, findCalibreLibrary, obsidianFetcher, pickCalibreLibrary } from "./platform";
 import { ServerSource } from "./sources/ServerSource";
@@ -8,7 +8,7 @@ import { BookSuggestModal } from "./ui/BookSuggestModal";
 import { ReportModal, dumpHighlights } from "./commands/diagnostics";
 import { READER_VIEW_TYPE, ReaderView } from "./ui/ReaderView";
 import { describe } from "./sources/ServerSource";
-import { NoteWriter } from "./notes/NoteWriter";
+import { type NoteQuery, NoteWriter } from "./notes/NoteWriter";
 import { LiveSync, type SyncedBook } from "./sync/LiveSync";
 import type { CalibreBook } from "./models";
 import { ImportModal } from "./ui/ImportModal";
@@ -29,6 +29,15 @@ const SYNC_INTERVAL_MS = 10_000;
 export default class ExCalibrePlugin extends Plugin {
 	settings!: ExCalibreSettings;
 	writer!: NoteWriter;
+	/**
+	 * 다른 플러그인(Bookdrop·SuperLink 등)이 쓰는 API: app.plugins.plugins.excalibre.api
+	 * version이 바뀌면 호환되지 않는 변경이다.
+	 */
+	readonly api = {
+		version: 1,
+		/** Calibre 책의 노트 (ExCalibre 노트, 또는 Calibre 하이라이트가 들어간 책 노트). 없으면 null */
+		findNote: (q: NoteQuery): TFile | null => this.writer?.query(q) ?? null,
+	};
 	liveSync!: LiveSync;
 	private server: ServerSource | null = null;
 	private local: LocalDbSource | null = null;
@@ -47,6 +56,7 @@ export default class ExCalibrePlugin extends Plugin {
 				chapterLevel: this.settings.chapterLevel,
 				syncEdits: this.settings.syncEdits,
 			}),
+			() => this.settings.bookdropNotes,
 		);
 		this.liveSync = new LiveSync({
 			server: () => this.serverSource(),
@@ -54,7 +64,7 @@ export default class ExCalibrePlugin extends Plugin {
 			mode: () => this.settings.sourceMode,
 			write: async (book, hs) => {
 				const r = await this.writer.write(book, hs);
-				return r ? { added: r.added.length, updated: r.updated.length, notePath: r.file.path, created: r.created } : null;
+				return r ? { added: r.added.length, updated: r.updated.length, notePath: r.file.path, created: r.created, inBookNote: r.inBookNote } : null;
 			},
 		});
 		// 서재 창이 열려 있고 자동 가져오기가 켜져 있을 때만 실제로 확인한다
@@ -246,7 +256,7 @@ export default class ExCalibrePlugin extends Plugin {
 		for (const r of results) {
 			const msg = createFragment((f) => {
 				const parts: string[] = [];
-				if (r.write.added) parts.push(t(r.write.created ? "notice.addedNew" : "notice.added", { title: r.book.title, n: r.write.added }));
+				if (r.write.added) parts.push(t(r.write.created ? "notice.addedNew" : r.write.inBookNote ? "notice.addedBookNote" : "notice.added", { title: r.book.title, n: r.write.added }));
 				if (r.write.updated) parts.push(t("notice.updated", { title: r.book.title, n: r.write.updated }));
 				f.appendText(`ExCalibre: ${parts.join("")}`);
 				const link = f.createEl("a", { text: t("notice.open"), href: "#" });

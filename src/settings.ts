@@ -42,6 +42,7 @@ export interface ExCalibreSettings {
 	highlightTemplate: string;
 	noteFolder: string;
 	autoSync: boolean;
+	bookdropNotes: boolean;
 	devTools: boolean;
 }
 
@@ -64,6 +65,7 @@ export const DEFAULT_SETTINGS: ExCalibreSettings = {
 	highlightTemplate: "",
 	noteFolder: "ExCalibre",
 	autoSync: true,
+	bookdropNotes: true,
 	devTools: false,
 };
 
@@ -111,7 +113,7 @@ interface ButtonDef {
 }
 interface ToggleDef {
 	kind: "toggle";
-	key: "autoSync" | "devTools" | "syncEdits";
+	key: "autoSync" | "devTools" | "syncEdits" | "bookdropNotes";
 	name: string;
 	desc: string;
 }
@@ -187,6 +189,7 @@ function layout(): GroupDef[] {
 			rows: [
 				{ kind: "folder", key: "noteFolder", name: t("set.noteFolder"), desc: t("set.noteFolder.desc"), placeholder: "ExCalibre" },
 				{ kind: "toggle", key: "autoSync", name: t("set.autoSync"), desc: t("set.autoSync.desc") },
+				{ kind: "toggle", key: "bookdropNotes", name: t("set.bookdropNotes"), desc: t("set.bookdropNotes.desc") },
 				{
 					kind: "dropdown",
 					key: "highlightLink",
@@ -353,6 +356,7 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 		else if (key === "noteFolder") s.noteFolder = str.trim().replace(/^\/+|\/+$/g, "") || DEFAULT_SETTINGS.noteFolder;
 		else if (key === "localLibraryPath") s.localLibraryPath = str.trim();
 		else if (key === "autoSync") s.autoSync = value === true;
+		else if (key === "bookdropNotes") s.bookdropNotes = value === true;
 		else if (key === "devTools") s.devTools = value === true;
 		else if (isTextKey(key)) s[key] = str.trim();
 	}

@@ -22,3 +22,4 @@ export { annotationKeys } from "../src/sources/ServerSource";
 export { setLanguage, getLanguage, t } from "../src/i18n";
 export { highlightCfi, readerHighlightLink, calibreAppHighlightLink } from "../src/reader/urls";
 export { renderTemplate, renderHeader, fingerprint, defaultHighlightTemplate, defaultHeaderTemplate } from "../src/notes/template";
+export { normalizeIsbn, isbnsOf } from "../src/notes/isbn";

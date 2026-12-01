@@ -89,14 +89,16 @@ export interface NoteOptions {
 	/** 새 노트 머리말 템플릿 — 비우면 기본 frontmatter */
 	headerTemplate?: string;
 	/** 챕터 제목 단계: 2 = ##, 3 = ###, 0 = 챕터로 묶지 않음 */
-	chapterLevel?: 0 | 2 | 3;
+	chapterLevel?: 0 | 2 | 3 | 4;
+	/** 다른 플러그인(Bookdrop)의 책 노트에 쓸 때: 이 이름의 ## 섹션 안에만 쓴다 */
+	section?: string;
 	/** Calibre에서 바뀐 메모·색을 (사용자가 안 고친) 블록에 반영 */
 	syncEdits?: boolean;
 }
 
 /** 예전 호출(링크 함수만 넘기던 방식)도 받는다 */
 type OptionsArg = NoteOptions | LinkFor | undefined;
-function resolve(o: OptionsArg): Required<Omit<NoteOptions, "linkFor">> & { linkFor?: LinkFor } {
+function resolve(o: OptionsArg): Required<Omit<NoteOptions, "linkFor" | "section">> & { linkFor?: LinkFor } {
 	const n: NoteOptions = typeof o === "function" ? { linkFor: o } : (o ?? {});
 	return {
 		linkFor: n.linkFor,
@@ -225,6 +227,7 @@ export interface MergeResult {
  *  - 사용자가 쓴 내용은 바꾸지 않는다
  */
 export function mergeIntoNote(noteText: string, highlights: CalibreHighlight[], options?: OptionsArg, book?: { title: string; authors: string[] }): MergeResult {
+	if (typeof options === "object" && options.section) return mergeIntoSection(noteText, highlights, options, book);
 	const o = resolve(options);
 	const have = existingUuids(noteText);
 	const fresh = highlights.filter((h) => !have.has(h.uuid)).sort(compareReadingOrder);
@@ -268,6 +271,57 @@ export function mergeIntoNote(noteText: string, highlights: CalibreHighlight[], 
 	let text = lines.join("\n");
 	if (!text.endsWith("\n")) text += "\n";
 	return { text, added: fresh, updated };
+}
+
+/** 섹션 제목으로 인정하는 이름들 (언어를 바꿔도 같은 섹션을 찾게) */
+export const SECTION_NAMES = ["Calibre 하이라이트", "Calibre highlights"];
+/** 새 섹션은 이 제목들 앞에 넣는다 (Bookdrop의 "메모" — 사용자가 글을 쓰는 곳 — 보다 위에) */
+const BEFORE_HEADINGS = ["메모", "Notes"];
+
+/**
+ * 다른 플러그인이 만든 책 노트에 쓸 때: "## Calibre 하이라이트" 섹션 안만 고친다.
+ * 섹션 밖(책 정보, 인용, 메모 등)은 한 글자도 바꾸지 않는다.
+ */
+function mergeIntoSection(noteText: string, highlights: CalibreHighlight[], options: NoteOptions, book?: { title: string; authors: string[] }): MergeResult {
+	const lines = noteText.replace(/\r\n?/g, "\n").split("\n");
+	const isSection = (l: string) => {
+		const m = /^##\s+(.+?)\s*$/.exec(l);
+		return !!m && (m[1] === options.section || SECTION_NAMES.includes(m[1]));
+	};
+	const nextH2 = (from: number) => {
+		const i = lines.findIndex((l, j) => j > from && /^#{1,2}\s/.test(l));
+		return i < 0 ? lines.length : i;
+	};
+	// 섹션 안에서는 챕터 제목을 한 단계 내린다 (## 섹션 > ### 챕터)
+	const inner: NoteOptions = { ...options, section: undefined, chapterLevel: options.chapterLevel === 0 ? 0 : options.chapterLevel === 3 ? 4 : 3 };
+	const start = lines.findIndex(isSection);
+	if (start >= 0) {
+		const end = nextH2(start);
+		const body = lines.slice(start + 1, end).join("\n");
+		const r = mergeIntoNote(body, highlights, inner, book);
+		if (r.text === body) return { text: noteText, added: [], updated: [] };
+		const bodyLines = r.text.replace(/\n+$/, "").split("\n");
+		const tail = end < lines.length ? [""] : [];
+		const text = [...lines.slice(0, start + 1), ...bodyLines, ...tail, ...lines.slice(end)].join("\n");
+		return { text: text.endsWith("\n") ? text : text + "\n", added: r.added, updated: r.updated };
+	}
+	const r = mergeIntoNote("", highlights, inner, book);
+	if (!r.added.length) return { text: noteText, added: [], updated: [] };
+	const sectionLines = [`## ${options.section ?? SECTION_NAMES[0]}`, ...r.text.replace(/^\n+|\n+$/g, "").split("\n").filter((_, i, a) => i > 0 || a[0] !== "")];
+	const before = lines.findIndex((l) => {
+		const m = /^##\s+(.+?)\s*$/.exec(l);
+		return !!m && BEFORE_HEADINGS.includes(m[1]);
+	});
+	let out: string[];
+	if (before >= 0) {
+		out = [...lines.slice(0, before), ...sectionLines.slice(0, 1), "", ...sectionLines.slice(1), "", ...lines.slice(before)];
+	} else {
+		const head = [...lines];
+		while (head.length && head[head.length - 1].trim() === "") head.pop();
+		out = [...head, "", sectionLines[0], "", ...sectionLines.slice(1)];
+	}
+	const text = out.join("\n");
+	return { text: text.endsWith("\n") ? text : text + "\n", added: r.added, updated: r.updated };
 }
 
 /** 새 노트 전체 */

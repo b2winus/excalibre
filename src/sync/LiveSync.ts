@@ -12,6 +12,8 @@ export interface SyncWrite {
 	updated: number;
 	notePath: string;
 	created: boolean;
+	/** Bookdrop 책 노트 안 섹션에 썼는지 */
+	inBookNote?: boolean;
 }
 
 export interface LiveSyncDeps {

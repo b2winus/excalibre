@@ -99,6 +99,17 @@ source: calibre
 - Move or rename the note freely — ExCalibre finds it again.
 - **Changed a note or color in Calibre later?** ExCalibre updates that highlight in your note too — unless you've edited that highlight in Obsidian, in which case it's left exactly as you wrote it.
 
+### Using Bookdrop? One note per book
+
+If you keep book notes with [Bookdrop](https://github.com/b2winus/bookdrop), ExCalibre writes into **that** note instead of making a second one — matched by ISBN (ISBN-10 and ISBN-13, with or without hyphens, count as the same book).
+
+- Highlights go into a **`## Calibre highlights`** section, placed just above Bookdrop's `## Notes`. Everything outside that section — book info, your quotes, your notes — is left exactly as it is.
+- The first time, ExCalibre adds `calibre_id` and `calibre_uuid` to the note's frontmatter so it can find it again even if the ISBN changes.
+- Books that already have an ExCalibre note keep using it. Books without a Bookdrop note get an ExCalibre note as before.
+- Turn it off in **Settings → Highlights → Collect in Bookdrop book notes**.
+
+Works with any book note that has an `isbn` (or `isbn13` / `isbn10`) in its frontmatter, not only Bookdrop's.
+
 ### Make the notes your own (templates)
 
 **Settings → Note format** lets you design the note. A live preview shows the result as you type; **Reset to default** brings back the standard look.
@@ -136,7 +147,7 @@ source: calibre
 |---|---|
 | **Language** | Auto (follows Obsidian) / 한국어 / English |
 | **Calibre connection** | Server address · username & password (only if your server requires a login) · **Test connection** · library ID |
-| **Highlights** | Save location · auto-import while reading · **link to the highlight** (library pane / Calibre app / none) · where to import from (*Auto* is right for most people) |
+| **Highlights** | Save location · auto-import while reading · collect in Bookdrop book notes · **link to the highlight** (library pane / Calibre app / none) · where to import from (*Auto* is right for most people) |
 | **Note format** | Chapter headings · apply edits made in Calibre · highlight format · note header · live preview |
 | **Reading** | Where the library opens: split pane / new tab / right sidebar · **Library view**: ExCalibre's simple list, or the **full Calibre** web interface with all its menus |
 | **Local Calibre library** *(desktop)* | To also import highlights from **Calibre's desktop viewer**: press **Find automatically** (reads Calibre's own settings) or **Browse** and pick `metadata.db` in your library folder. ExCalibre only reads it. |
@@ -276,6 +287,17 @@ source: calibre
 - 노트를 옮기거나 이름을 바꿔도 다시 찾아서 이어서 기록합니다.
 - **나중에 Calibre에서 메모나 색을 고치면** 노트의 그 하이라이트도 고쳐집니다. 단, 노트에서 직접 고친 하이라이트는 쓴 그대로 둡니다.
 
+### Bookdrop을 쓰신다면: 책 한 권 = 노트 하나
+
+[Bookdrop](https://github.com/b2winus/bookdrop)으로 책 노트를 만들어 두셨다면, ExCalibre는 노트를 따로 만들지 않고 **그 노트에** 하이라이트를 씁니다. 같은 책인지는 ISBN으로 알아봅니다 (ISBN-10과 ISBN-13, 하이픈이 있든 없든 같은 책으로 봅니다).
+
+- 하이라이트는 **`## Calibre 하이라이트`** 섹션에 들어가며, 이 섹션은 Bookdrop의 `## 메모` 바로 위에 만들어집니다. 섹션 밖(책 정보, 직접 옮긴 인용, 메모)은 한 글자도 바꾸지 않습니다.
+- 처음 쓸 때 노트 frontmatter에 `calibre_id`, `calibre_uuid`를 붙여서, 나중에 ISBN이 바뀌어도 다시 찾습니다.
+- 이미 ExCalibre 노트가 있는 책은 그 노트에 계속 씁니다. Bookdrop 노트가 없는 책은 지금처럼 ExCalibre 노트를 만듭니다.
+- 끄려면 **설정 → 하이라이트 → Bookdrop 책 노트에 모으기**.
+
+Bookdrop 노트가 아니어도 frontmatter에 `isbn`(또는 `isbn13`·`isbn10`)이 있는 책 노트면 똑같이 동작합니다.
+
 ### 내 스타일로 노트 꾸미기 (템플릿)
 
 **설정 → 노트 모양**에서 노트 모양을 직접 정할 수 있습니다. 고치는 대로 미리보기가 바뀌고, **기본값으로**를 누르면 원래 모양으로 돌아갑니다.
@@ -313,7 +335,7 @@ source: calibre
 |---|---|
 | **언어** | 자동 (Obsidian 언어) / 한국어 / English |
 | **Calibre 연결** | 서버 주소 · 사용자 이름과 비밀번호 (로그인을 켠 서버만) · **연결 테스트** · 서재 ID |
-| **하이라이트** | 저장 위치 · 읽는 동안 자동 가져오기 · **하이라이트 링크** (서재 창 / Calibre 앱 / 없음) · 가져올 곳 (보통 *자동*이면 됩니다) |
+| **하이라이트** | 저장 위치 · 읽는 동안 자동 가져오기 · Bookdrop 책 노트에 모으기 · **하이라이트 링크** (서재 창 / Calibre 앱 / 없음) · 가져올 곳 (보통 *자동*이면 됩니다) |
 | **노트 모양** | 챕터 제목 · Calibre에서 고친 메모·색 반영 · 하이라이트 모양 · 노트 머리말 · 미리보기 |
 | **책 읽기** | 서재 창 위치: 분할 화면 / 새 탭 / 오른쪽 사이드바 · **서재 화면**: ExCalibre 목록(간단) 또는 메뉴가 다 있는 **Calibre 전체 화면** |
 | **내 컴퓨터의 Calibre 서재** *(데스크톱)* | **Calibre 데스크톱 뷰어**에서 칠한 하이라이트도 가져오려면: **자동 찾기** (Calibre 설정에서 위치를 읽어 옴) 또는 **찾아보기**로 서재 폴더 안의 `metadata.db`를 고르세요. 읽기만 합니다. |
@@ -368,7 +390,8 @@ ExCalibre가 독서에 도움이 됐다면 [커피 한 잔](https://buymeacoffee
 - ~~0.4 — English/Korean interface, folder pickers, new icon · 한/영 인터페이스, 폴더 선택, 새 아이콘~~ ✓
 - ~~0.5 — Jump from a highlight to that spot in the book · 하이라이트에서 책의 그 위치로 이동~~ ✓
 - ~~0.6 — Note templates; sync edited Calibre notes · 노트 템플릿, Calibre에서 고친 메모 반영~~ ✓
-- 0.7 — Link with [Bookdrop](https://github.com/b2winus/bookdrop) · Bookdrop 책 노트와 연결
+- ~~0.7 — Link with [Bookdrop](https://github.com/b2winus/bookdrop) · Bookdrop 책 노트와 연결~~ ✓
+- Next · 다음 — Supernote highlights in the same note (with [SuperLink](https://github.com/b2winus/superlink)) · 같은 노트에 Supernote 하이라이트도 (SuperLink 연동)
 
 ### Development
 
@@ -378,6 +401,16 @@ npm run dev     # watch build
 npm run build   # type-check + production build
 npm run lint    # same rules as the community plugin review
 npm test        # mock Calibre server + real-schema metadata.db
+```
+
+#### API for other plugins
+
+```ts
+const api = app.plugins.plugins.excalibre?.api;
+if (api?.version === 1) {
+  // The note holding this Calibre book's highlights (ExCalibre's own note, or a book note it writes into)
+  const file = api.findNote({ calibre_uuid, isbn }); // TFile | null
+}
 ```
 
 See [`docs/phase0-findings.md`](docs/phase0-findings.md) for how Calibre stores highlights.
