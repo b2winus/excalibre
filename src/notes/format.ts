@@ -253,7 +253,9 @@ export function mergeIntoNote(noteText: string, highlights: CalibreHighlight[], 
 		}
 		for (const [heading, hs] of groups) {
 			const blocks = blocksOf(hs);
-			const at = lines.findIndex((l) => l.trim() === `${hashes} ${heading}`);
+			// 챕터 없는 하이라이트의 제목은 0.7.0까지 한국어로 "하이라이트"였다 — 있던 제목에 이어서 쓴다
+			const names = heading === t("note.noChapter") ? [heading, "하이라이트"] : [heading];
+			const at = lines.findIndex((l) => names.some((n) => l.trim() === `${hashes} ${n}`));
 			if (at >= 0) {
 				// 다음 같은 수준 이상의 제목 바로 앞 (빈 줄은 건너뛰고 내용 뒤에 붙임)
 				let end = lines.findIndex((l, i) => i > at && sameOrHigher.test(l));
@@ -273,8 +275,8 @@ export function mergeIntoNote(noteText: string, highlights: CalibreHighlight[], 
 	return { text, added: fresh, updated };
 }
 
-/** 섹션 제목으로 인정하는 이름들 (언어를 바꿔도 같은 섹션을 찾게) */
-export const SECTION_NAMES = ["Calibre 하이라이트", "Calibre highlights"];
+/** 섹션 제목으로 인정하는 이름들 — 첫 번째가 지금 이름, 나머지는 0.7.0의 이름 (있으면 그 섹션에 이어서 쓴다) */
+export const SECTION_NAMES = ["Calibre Highlights", "Calibre 하이라이트", "Calibre highlights"];
 /** 새 섹션은 이 제목들 앞에 넣는다 (Bookdrop의 "메모" — 사용자가 글을 쓰는 곳 — 보다 위에) */
 const BEFORE_HEADINGS = ["메모", "Notes"];
 

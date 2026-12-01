@@ -103,7 +103,7 @@ source: calibre
 
 If you keep book notes with [Bookdrop](https://github.com/b2winus/bookdrop), ExCalibre writes into **that** note instead of making a second one — matched by ISBN (ISBN-10 and ISBN-13, with or without hyphens, count as the same book).
 
-- Highlights go into a **`## Calibre highlights`** section, placed just above Bookdrop's `## Notes`. Everything outside that section — book info, your quotes, your notes — is left exactly as it is.
+- Highlights go into a **`## Calibre Highlights`** section, placed just above Bookdrop's `## Notes`. Everything outside that section — book info, your quotes, your notes — is left exactly as it is.
 - The first time, ExCalibre adds `calibre_id` and `calibre_uuid` to the note's frontmatter so it can find it again even if the ISBN changes.
 - Books that already have an ExCalibre note keep using it. Books without a Bookdrop note get an ExCalibre note as before.
 - Turn it off in **Settings → Highlights → Collect in Bookdrop book notes**; then highlights only go to ExCalibre's own notes.
@@ -201,8 +201,8 @@ If ExCalibre helps your reading, you can [buy me a coffee](https://buymeacoffee.
 ### 이런 걸 할 수 있어요
 
 - 📖 **노트 옆에서 책 읽기.** 리본의 칼 꽂힌 책 아이콘을 누르면 분할 화면에 Calibre 서재가 열립니다. 책을 골라 바로 읽으세요.
-- ✍️ **읽으면서 하이라이트가 노트로.** 하이라이트하고 10초 안팎이면 그 책의 독서 노트에 들어갑니다. 챕터별로, 색깔별로, 내가 쓴 메모까지 함께요.
-- 📚 **예전에 읽은 책도 한 번에.** 책마다 하이라이트가 몇 개인지 보고, 원하는 책만 골라 가져옵니다.
+- ✍️ **읽으면서 Highlight가 노트로.** Highlight하고 10초 안팎이면 그 책의 독서 노트에 들어갑니다. 챕터별로, 색깔별로, 내가 쓴 메모까지 함께요.
+- 📚 **예전에 읽은 책도 한 번에.** 책마다 Highlight가 몇 개인지 보고, 원하는 책만 골라 가져옵니다.
 - 🌐 **한국어 / English.** Obsidian 언어를 따라가고, 설정에서 직접 고를 수도 있어요.
 
 ### 3분 만에 시작하기
@@ -220,12 +220,12 @@ If ExCalibre helps your reading, you can [buy me a coffee](https://buymeacoffee.
 [최신 릴리스](https://github.com/b2winus/excalibre/releases)에서 `main.js`, `manifest.json`, `styles.css`를 받아 `<내 vault>/.obsidian/plugins/excalibre/`에 넣고, Obsidian을 다시 시작한 뒤 켭니다. (`.obsidian`은 숨김 폴더예요. Mac Finder에서 `Cmd + Shift + .`을 누르면 보입니다.)
 </details>
 
-**2. Calibre 서버 켜기 — 하이라이트가 저장되게**
+**2. Calibre 서버 켜기 — Highlight가 저장되게**
 
 1. Calibre에서 **Connect/share → Start Content server**를 누릅니다.
 2. 이어서 **Preferences → Sharing over the net → Advanced** 탭에서 **"Allow un-authenticated local connections to make changes"**를 켜고, 서버를 껐다 켭니다 (Connect/share → Stop → Start).
 
-> ⚠️ **2번을 꼭 해 주세요.** 이게 꺼져 있으면 Calibre 서버가 읽기 전용이라, 리더에서 칠한 하이라이트가 브라우저 안에만 남고 Calibre에 저장되지 않습니다. 그러면 ExCalibre가 가져올 것도 없어요. 꺼져 있으면 서재 창 위에 노란 안내가 뜹니다.
+> ⚠️ **2번을 꼭 해 주세요.** 이게 꺼져 있으면 Calibre 서버가 읽기 전용이라, 리더에서 칠한 Highlight가 브라우저 안에만 남고 Calibre에 저장되지 않습니다. 그러면 ExCalibre가 가져올 것도 없어요. 꺼져 있으면 서재 창 위에 노란 안내가 뜹니다.
 >
 > 휴대폰 같은 다른 기기에서 쓴다면 대신 **"Allow un-authenticated connections from specific IP addresses to make changes"**에 그 기기의 IP를 넣으세요.
 
@@ -233,7 +233,7 @@ If ExCalibre helps your reading, you can [buy me a coffee](https://buymeacoffee.
 
 **설정 → ExCalibre**를 엽니다.
 - **서버 주소:** Calibre가 같은 컴퓨터에 있으면 `http://localhost:8080`. 휴대폰에서는 그 컴퓨터의 IP (예: `http://192.168.0.10:8080`)
-- **연결 테스트**를 눌러 ✓와 *"웹 리더 하이라이트: Calibre에 저장됩니다"*가 나오면 준비 끝!
+- **연결 테스트**를 눌러 ✓와 *"웹 리더 Highlight: Calibre에 저장됩니다"*가 나오면 준비 끝!
 
 이제 리본의 ⚔️ 아이콘을 누르고 책을 열어 보세요.
 
@@ -241,25 +241,25 @@ If ExCalibre helps your reading, you can [buy me a coffee](https://buymeacoffee.
 
 - **리본 아이콘 클릭** → 표지가 있는 서재 목록이 나옵니다. 제목·저자로 검색할 수 있어요.
 - **책을 누르면** 바로 읽기 시작. **←**를 누르면 서재로 돌아갑니다.
-- **읽으면서 하이라이트하세요.** 노트에 들어가면 알림이 뜨고, **열기**를 누르면 노트로 이동합니다.
-- 도구 막대: **하이라이트 가져오기** (지금 읽는 책 바로 가져오기) · **브라우저에서 열기**
+- **읽으면서 Highlight하세요.** 노트에 들어가면 알림이 뜨고, **열기**를 누르면 노트로 이동합니다.
+- 도구 막대: **Highlight 가져오기** (지금 읽는 책 바로 가져오기) · **브라우저에서 열기**
 - 분류·정렬 같은 Calibre 메뉴가 다 있는 화면이 좋다면 **설정 → 책 읽기 → 서재 화면 → Calibre 전체 화면**으로 바꾸세요. (거기서 연 책은 ExCalibre가 알 수 없어서, 로그인 없는 서버에서는 도구 막대의 가져오기 버튼을 써 주세요.)
 
-### 하이라이트 가져오기
+### Highlight 가져오기
 
-**리본 아이콘 오른쪽 클릭 → 하이라이트 가져오기** (명령 팔레트에서도 됩니다)
+**리본 아이콘 오른쪽 클릭 → Highlight 가져오기** (명령 팔레트에서도 됩니다)
 
-| | 책 | 하이라이트 | 새로 | |
+| | 책 | Highlight | 새로 | |
 |---|---|---|---|---|
 | ☑ | 요한복음 강해 · 노트 있음 | 12 | **+3** | 📄 |
 | ☑ | 순전한 기독교 · 노트 없음 | 8 | **+8** | |
 | ☐ | 고백록 · 노트 있음 | 20 | ✓ | |
 
-**새로** = 아직 노트에 없는 것, **✓** = 다 가져옴. 새 것이 있는 책은 미리 선택되어 있고, 📄를 누르면 노트가 열립니다. **가져오기**를 누르면 새 하이라이트만 추가돼요.
+**새로** = 아직 노트에 없는 것, **✓** = 다 가져옴. 새 것이 있는 책은 미리 선택되어 있고, 📄를 누르면 노트가 열립니다. **가져오기**를 누르면 새 Highlight만 추가돼요.
 
 ### 독서 노트
 
-책마다 노트가 하나씩 **ExCalibre** 폴더에 만들어집니다. 폴더는 **설정 → 하이라이트 → 저장 위치**에서 바꿀 수 있어요 (칸을 누르면 폴더 목록이 뜹니다).
+책마다 노트가 하나씩 **ExCalibre** 폴더에 만들어집니다. 폴더는 **설정 → Highlight → 저장 위치**에서 바꿀 수 있어요 (칸을 누르면 폴더 목록이 뜹니다).
 
 ```markdown
 ---
@@ -279,22 +279,22 @@ source: calibre
 %% excalibre:… %%
 ```
 
-- 하이라이트는 챕터별로, 읽는 순서대로 들어갑니다.
-- **책에서 보기**를 누르면 책의 바로 그 위치가 열립니다. 노트 옆 서재 창에서 열지, Calibre 데스크톱 뷰어에서 열지는 **설정 → 하이라이트 → 하이라이트 링크**에서 고르세요. 예전에 가져온 하이라이트에도 그 책을 다시 가져올 때 링크가 붙습니다.
+- Highlight는 챕터별로, 읽는 순서대로 들어갑니다.
+- **책에서 보기**를 누르면 책의 바로 그 위치가 열립니다. 노트 옆 서재 창에서 열지, Calibre 데스크톱 뷰어에서 열지는 **설정 → Highlight → Highlight 링크**에서 고르세요. 예전에 가져온 Highlight에도 그 책을 다시 가져올 때 링크가 붙습니다.
 - 색에 따라 콜아웃이 달라요: 노랑 `quote` · 초록 `tip` · 파랑 `info` · 빨강 `danger` · 보라 `example` · 밑줄 `note` · 취소선 `failure`
-- **노트에는 마음껏 쓰세요.** ExCalibre는 새 하이라이트를 추가하고, 손대지 않은 하이라이트만 갱신할 뿐 직접 쓴 글은 절대 바꾸지 않습니다.
-- 숨겨진 `%% excalibre:… %%` 줄은 이미 가져온 하이라이트를 기억하는 표시라 지우지 말아 주세요.
+- **노트에는 마음껏 쓰세요.** ExCalibre는 새 Highlight를 추가하고, 손대지 않은 Highlight만 갱신할 뿐 직접 쓴 글은 절대 바꾸지 않습니다.
+- 숨겨진 `%% excalibre:… %%` 줄은 이미 가져온 Highlight를 기억하는 표시라 지우지 말아 주세요.
 - 노트를 옮기거나 이름을 바꿔도 다시 찾아서 이어서 기록합니다.
-- **나중에 Calibre에서 메모나 색을 고치면** 노트의 그 하이라이트도 고쳐집니다. 단, 노트에서 직접 고친 하이라이트는 쓴 그대로 둡니다.
+- **나중에 Calibre에서 메모나 색을 고치면** 노트의 그 Highlight도 고쳐집니다. 단, 노트에서 직접 고친 Highlight는 쓴 그대로 둡니다.
 
 ### Bookdrop을 쓰신다면: 책 한 권 = 노트 하나
 
-[Bookdrop](https://github.com/b2winus/bookdrop)으로 책 노트를 만들어 두셨다면, ExCalibre는 노트를 따로 만들지 않고 **그 노트에** 하이라이트를 씁니다. 같은 책인지는 ISBN으로 알아봅니다 (ISBN-10과 ISBN-13, 하이픈이 있든 없든 같은 책으로 봅니다).
+[Bookdrop](https://github.com/b2winus/bookdrop)으로 책 노트를 만들어 두셨다면, ExCalibre는 노트를 따로 만들지 않고 **그 노트에** Highlight를 씁니다. 같은 책인지는 ISBN으로 알아봅니다 (ISBN-10과 ISBN-13, 하이픈이 있든 없든 같은 책으로 봅니다).
 
-- 하이라이트는 **`## Calibre 하이라이트`** 섹션에 들어가며, 이 섹션은 Bookdrop의 `## 메모` 바로 위에 만들어집니다. 섹션 밖(책 정보, 직접 옮긴 인용, 메모)은 한 글자도 바꾸지 않습니다.
+- Highlight는 **`## Calibre Highlights`** 섹션에 들어가며, 이 섹션은 Bookdrop의 `## 메모` 바로 위에 만들어집니다. 섹션 밖(책 정보, 직접 옮긴 인용, 메모)은 한 글자도 바꾸지 않습니다.
 - 처음 쓸 때 노트 frontmatter에 `calibre_id`, `calibre_uuid`를 붙여서, 나중에 ISBN이 바뀌어도 다시 찾습니다.
 - 이미 ExCalibre 노트가 있는 책은 그 노트에 계속 씁니다. Bookdrop 노트가 없는 책은 지금처럼 ExCalibre 노트를 만듭니다.
-- 끄려면 **설정 → 하이라이트 → Bookdrop 책 노트에 모으기**를 끄세요. 끄면 ExCalibre 노트에만 씁니다.
+- 끄려면 **설정 → Highlight → Bookdrop 책 노트에 모으기**를 끄세요. 끄면 ExCalibre 노트에만 씁니다.
 
 Bookdrop 노트가 아니어도 frontmatter에 `isbn`(또는 `isbn13`·`isbn10`)이 있는 책 노트면 똑같이 동작합니다.
 
@@ -303,7 +303,7 @@ Bookdrop 노트가 아니어도 frontmatter에 `isbn`(또는 `isbn13`·`isbn10`)
 **설정 → 노트 모양**에서 노트 모양을 직접 정할 수 있습니다. 고치는 대로 미리보기가 바뀌고, **기본값으로**를 누르면 원래 모양으로 돌아갑니다.
 
 - **챕터 제목:** `##` / `###` / 챕터로 묶지 않음
-- **하이라이트 모양** — 예: 간단한 목록
+- **Highlight 모양** — 예: 간단한 목록
   ```
   - {{text}} ({{color}}){{#note}}
     - 💭 {{note}}{{/note}}
@@ -318,16 +318,16 @@ Bookdrop 노트가 아니어도 frontmatter에 `isbn`(또는 `isbn13`·`isbn10`)
   # {{title}}
   ```
 
-| 값 | 하이라이트 모양 | 노트 머리말 |
+| 값 | Highlight 모양 | 노트 머리말 |
 |---|---|---|
-| `{{text}}` · `{{note}}` | 하이라이트 본문 · Calibre에서 쓴 메모 | |
+| `{{text}}` · `{{note}}` | Highlight 본문 · Calibre에서 쓴 메모 | |
 | `{{color}}` · `{{colorName}}` · `{{callout}}` | 색 이름(초록) · 영문 이름(green) · 콜아웃 종류(tip) | |
-| `{{date}}` · `{{chapter}}` | 하이라이트 날짜 · 챕터 | 오늘 날짜 |
+| `{{date}}` · `{{chapter}}` | Highlight 날짜 · 챕터 | 오늘 날짜 |
 | `{{link}}` · `{{url}}` | "책에서 보기" 링크 · 주소만 | |
 | `{{title}}` · `{{author}}` | 책 제목 · 저자 | 책 제목 · 저자 |
 | `{{isbn}}` · `{{calibre_id}}` · `{{calibre_uuid}}` | | 책 식별 정보 |
 
-`{{#note}}…{{/note}}`는 값이 있을 때만, `{{^note}}…{{/note}}`는 없을 때만 들어갑니다. 여러 줄 본문은 그 줄의 `>`나 목록 들여쓰기를 이어 갑니다. 머리말 frontmatter의 `key: {{값}}` 줄은 따옴표가 자동으로 붙고, 값이 없으면 빠집니다. 템플릿은 새로 가져오는 하이라이트부터 적용됩니다.
+`{{#note}}…{{/note}}`는 값이 있을 때만, `{{^note}}…{{/note}}`는 없을 때만 들어갑니다. 여러 줄 본문은 그 줄의 `>`나 목록 들여쓰기를 이어 갑니다. 머리말 frontmatter의 `key: {{값}}` 줄은 따옴표가 자동으로 붙고, 값이 없으면 빠집니다. 템플릿은 새로 가져오는 Highlight부터 적용됩니다.
 
 ### 설정 한눈에 보기
 
@@ -335,18 +335,18 @@ Bookdrop 노트가 아니어도 frontmatter에 `isbn`(또는 `isbn13`·`isbn10`)
 |---|---|
 | **언어** | 자동 (Obsidian 언어) / 한국어 / English |
 | **Calibre 연결** | 서버 주소 · 사용자 이름과 비밀번호 (로그인을 켠 서버만) · **연결 테스트** · 서재 ID |
-| **하이라이트** | 저장 위치 · 읽는 동안 자동 가져오기 · Bookdrop 책 노트에 모으기 · **하이라이트 링크** (서재 창 / Calibre 앱 / 없음) · 가져올 곳 (보통 *자동*이면 됩니다) |
-| **노트 모양** | 챕터 제목 · Calibre에서 고친 메모·색 반영 · 하이라이트 모양 · 노트 머리말 · 미리보기 |
+| **Highlight** | 저장 위치 · 읽는 동안 자동 가져오기 · Bookdrop 책 노트에 모으기 · **Highlight 링크** (서재 창 / Calibre 앱 / 없음) · 가져올 곳 (보통 *자동*이면 됩니다) |
+| **노트 모양** | 챕터 제목 · Calibre에서 고친 메모·색 반영 · Highlight 모양 · 노트 머리말 · 미리보기 |
 | **책 읽기** | 서재 창 위치: 분할 화면 / 새 탭 / 오른쪽 사이드바 · **서재 화면**: ExCalibre 목록(간단) 또는 메뉴가 다 있는 **Calibre 전체 화면** |
-| **내 컴퓨터의 Calibre 서재** *(데스크톱)* | **Calibre 데스크톱 뷰어**에서 칠한 하이라이트도 가져오려면: **자동 찾기** (Calibre 설정에서 위치를 읽어 옴) 또는 **찾아보기**로 서재 폴더 안의 `metadata.db`를 고르세요. 읽기만 합니다. |
+| **내 컴퓨터의 Calibre 서재** *(데스크톱)* | **Calibre 데스크톱 뷰어**에서 칠한 Highlight도 가져오려면: **자동 찾기** (Calibre 설정에서 위치를 읽어 옴) 또는 **찾아보기**로 서재 폴더 안의 `metadata.db`를 고르세요. 읽기만 합니다. |
 | **개발자** | 개발자 도구 — 문제를 알릴 때만 필요 |
 
 ### 문제 해결
 
 <details>
-<summary><b>노란 "읽기 전용" 안내가 떠요 / 리더에서 칠한 하이라이트가 안 들어와요</b></summary>
+<summary><b>노란 "읽기 전용" 안내가 떠요 / 리더에서 칠한 Highlight가 안 들어와요</b></summary>
 
-위 *3분 만에 시작하기*의 2번을 하고 Calibre 서버를 다시 시작한 뒤, 설정의 **연결 테스트**로 확인하세요. 전에 칠한 하이라이트는 그 책을 다시 열면 보통 Calibre로 올라갑니다.
+위 *3분 만에 시작하기*의 2번을 하고 Calibre 서버를 다시 시작한 뒤, 설정의 **연결 테스트**로 확인하세요. 전에 칠한 Highlight는 그 책을 다시 열면 보통 Calibre로 올라갑니다.
 </details>
 
 <details>
@@ -365,9 +365,9 @@ Bookdrop 노트가 아니어도 frontmatter에 `isbn`(또는 `isbn13`·`isbn10`)
 </details>
 
 <details>
-<summary><b>Calibre 데스크톱 뷰어에서 칠한 하이라이트가 안 보여요</b></summary>
+<summary><b>Calibre 데스크톱 뷰어에서 칠한 Highlight가 안 보여요</b></summary>
 
-그 하이라이트는 서버를 거치지 않아요. 설정에서 **내 컴퓨터의 Calibre 서재** 폴더를 지정하세요 (데스크톱 전용).
+그 Highlight는 서버를 거치지 않아요. 설정에서 **내 컴퓨터의 Calibre 서재** 폴더를 지정하세요 (데스크톱 전용).
 </details>
 
 ### 개인정보
@@ -376,7 +376,7 @@ ExCalibre는 설정한 Calibre 서버와 서재 폴더에만 접근하고, 다�
 
 ### 의견 · 후원
 
-버그나 아이디어가 있으면 [이슈를 남겨 주세요](https://github.com/b2winus/excalibre/issues). 특히 읽는 동안 하이라이트가 노트에 들어왔는지, 어떤 환경(같은 컴퓨터 / 휴대폰 / NAS)에서 썼는지 알려 주시면 큰 도움이 됩니다.
+버그나 아이디어가 있으면 [이슈를 남겨 주세요](https://github.com/b2winus/excalibre/issues). 특히 읽는 동안 Highlight가 노트에 들어왔는지, 어떤 환경(같은 컴퓨터 / 휴대폰 / NAS)에서 썼는지 알려 주시면 큰 도움이 됩니다.
 
 ExCalibre가 독서에 도움이 됐다면 [커피 한 잔](https://buymeacoffee.com/4h9fg59wsgd) 사 주세요 ☕
 
@@ -388,10 +388,10 @@ ExCalibre가 독서에 도움이 됐다면 [커피 한 잔](https://buymeacoffee
 - ~~0.2 — Save location, preview and import · 저장 위치, 미리 보고 가져오기~~ ✓
 - ~~0.3 — Simpler interface, library list, read-only notice · 간결한 화면, 서재 목록, 읽기 전용 안내~~ ✓
 - ~~0.4 — English/Korean interface, folder pickers, new icon · 한/영 인터페이스, 폴더 선택, 새 아이콘~~ ✓
-- ~~0.5 — Jump from a highlight to that spot in the book · 하이라이트에서 책의 그 위치로 이동~~ ✓
+- ~~0.5 — Jump from a highlight to that spot in the book · Highlight에서 책의 그 위치로 이동~~ ✓
 - ~~0.6 — Note templates; sync edited Calibre notes · 노트 템플릿, Calibre에서 고친 메모 반영~~ ✓
 - ~~0.7 — Link with [Bookdrop](https://github.com/b2winus/bookdrop) · Bookdrop 책 노트와 연결~~ ✓
-- Next · 다음 — Supernote highlights in the same note (with [SuperLink](https://github.com/b2winus/superlink)) · 같은 노트에 Supernote 하이라이트도 (SuperLink 연동)
+- Next · 다음 — Supernote highlights in the same note (with [SuperLink](https://github.com/b2winus/superlink)) · 같은 노트에 Supernote Highlight도 (SuperLink 연동)
 
 ### Development
 

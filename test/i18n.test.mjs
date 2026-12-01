@@ -55,5 +55,5 @@ test("언어: {변수} 채우기", () => {
   core.setLanguage("en");
   assert.equal(core.t("import.summary", { books: 2, total: 5, fresh: 1 }), "2 book(s) with highlights · 5 highlight(s) · 1 not imported yet");
   core.setLanguage("ko");
-  assert.equal(core.t("import.summary", { books: 2, total: 5, fresh: 1 }), "하이라이트 있는 책 2권 · 하이라이트 5개 · 아직 안 가져온 것 1개");
+  assert.equal(core.t("import.summary", { books: 2, total: 5, fresh: 1 }), "Highlight 있는 책 2권 · Highlight 5개 · 아직 안 가져온 것 1개");
 });

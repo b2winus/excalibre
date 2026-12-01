@@ -68,7 +68,9 @@ test("노트: 같은 챕터는 그 절 끝에, 새 챕터는 노트 끝에 (다�
 
 test("노트: 챕터 정보가 없거나 사용자 정의 색이면 기본값", () => {
   const { text } = core.renderNewNote({ ...book, authors: [], isbn: undefined, uuid: undefined }, [H("x", "문장", { ch: [], color: "custom" })]);
-  assert.ok(text.includes("## 하이라이트"));
+  assert.ok(text.includes("## Highlights"));
+  const old = core.mergeIntoNote("## 하이라이트\n\n%% excalibre:old %%\n", [H("y", "둘째", { ch: [] })]).text;
+  assert.ok(!old.includes("## Highlights") && old.includes("둘째"), "예전 제목에 이어서");
   assert.ok(text.includes("> [!note] 사용자 정의 · 2026-11-20"));
   assert.ok(!text.includes("author:") && !text.includes("isbn:") && !text.includes("calibre_uuid:"));
 });
