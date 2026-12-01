@@ -44,12 +44,15 @@ export class NoteWriter {
 	}
 
 	findNote(book: CalibreBook): TFile | null {
+		const bookNotes = this.useBookNotes();
 		const remembered = this.known.get(this.key(book));
 		if (remembered) {
 			const f = this.app.vault.getAbstractFileByPath(remembered);
-			if (f instanceof TFile) return f;
+			// 설정을 끄면 책 노트(Bookdrop)는 기억에서도 쓰지 않는다 — 다시 시작한 뒤와 똑같이 동작하게
+			const own = f instanceof TFile && this.app.metadataCache.getFileCache(f)?.frontmatter?.source === "calibre";
+			if (f instanceof TFile && (bookNotes || own)) return f;
 		}
-		const f = this.query({ calibre_uuid: book.uuid, calibre_id: book.id, isbn: this.useBookNotes() ? book.isbn : undefined });
+		const f = this.query({ calibre_uuid: book.uuid, calibre_id: book.id, isbn: bookNotes ? book.isbn : undefined }, !bookNotes);
 		if (f) this.known.set(this.key(book), f.path);
 		return f;
 	}
@@ -60,7 +63,7 @@ export class NoteWriter {
 	 *  2. 이미 Calibre 하이라이트를 받은 다른 노트 (calibre_uuid가 붙은 Bookdrop 노트)
 	 *  3. ISBN이 같은 책 노트 (Bookdrop)
 	 */
-	query(q: NoteQuery): TFile | null {
+	query(q: NoteQuery, ownOnly = false): TFile | null {
 		const files = this.app.vault.getMarkdownFiles();
 		const fmOf = (f: TFile) => this.app.metadataCache.getFileCache(f)?.frontmatter;
 		const matches = (fm: Record<string, unknown>) =>
@@ -70,7 +73,7 @@ export class NoteWriter {
 			const fm = fmOf(f);
 			if (!fm || !matches(fm)) continue;
 			if (fm.source === "calibre") return f;
-			linked ??= f;
+			if (!ownOnly) linked ??= f;
 		}
 		if (linked) return linked;
 		const isbn = normalizeIsbn(q.isbn);
