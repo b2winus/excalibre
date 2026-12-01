@@ -1,3 +1,4 @@
+import { bookdropApi } from "./bookdrop";
 import { Menu, Notice, Platform, Plugin, type TFile, type WorkspaceLeaf, moment } from "obsidian";
 import { DEFAULT_SETTINGS, type ExCalibreSettings, ExCalibreSettingTab } from "./settings";
 import { desktopLocalDeps, findCalibreLibrary, obsidianFetcher, pickCalibreLibrary } from "./platform";
@@ -57,6 +58,8 @@ export default class ExCalibrePlugin extends Plugin {
 				syncEdits: this.settings.syncEdits,
 			}),
 			() => this.settings.bookdropNotes,
+			() => bookdropApi(this.app),
+			() => this.settings.bookdropCreate,
 		);
 		this.liveSync = new LiveSync({
 			server: () => this.serverSource(),

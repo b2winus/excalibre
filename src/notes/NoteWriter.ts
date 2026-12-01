@@ -3,6 +3,7 @@ import type { CalibreBook, CalibreHighlight } from "../models";
 import { type NoteOptions, existingUuids, mergeIntoNote, renderNewNote, safeFileName } from "./format";
 import { isbnsOf, normalizeIsbn } from "./isbn";
 import { t } from "../i18n";
+import type { BookdropApi } from "../bookdrop";
 
 export interface WriteResult {
 	file: TFile;
@@ -37,7 +38,42 @@ export class NoteWriter {
 		private options: () => NoteOptions = () => ({}),
 		/** ISBN이 같은 Bookdrop 책 노트에 모을지 */
 		private useBookNotes: () => boolean = () => false,
+		/** Bookdrop API (Bookdrop이 있고 API version 1일 때만) */
+		private bookdrop: () => BookdropApi | null = () => null,
+		/** 책 노트가 없을 때 Bookdrop으로 만들지 */
+		private createBookNotes: () => boolean = () => false,
 	) {}
+
+	/** Bookdrop이 책 노트를 만드는 중인 책 (그동안 같은 책을 또 묻지 않는다) */
+	private pending = new Set<string>();
+	/** 이번 실행 중 Bookdrop 책 노트 만들기를 취소한 책 → ExCalibre 노트로 */
+	private declined = new Set<string>();
+
+	/**
+	 * 노트가 하나도 없는 책: Bookdrop에 책 노트를 만들어 달라고 한다 (ISBN으로 바로, 없으면 검색 창).
+	 * "wait"는 이미 묻는 중이라는 뜻 — 이번에는 아무것도 쓰지 않고 다음 확인 때 다시 쓴다.
+	 */
+	private async askBookdrop(book: CalibreBook): Promise<TFile | null | "wait"> {
+		if (!this.useBookNotes() || !this.createBookNotes()) return null;
+		const api = this.bookdrop();
+		if (!api) return null;
+		const key = this.key(book);
+		if (this.declined.has(key)) return null;
+		if (this.pending.has(key)) return "wait";
+		this.pending.add(key);
+		try {
+			const file = await api.createBookNote({ isbn: book.isbn || undefined, calibreUuid: book.uuid || undefined, title: book.title, author: book.authors[0] });
+			if (file) this.known.set(key, file.path);
+			else this.declined.add(key);
+			return file;
+		} catch (e) {
+			console.warn("[ExCalibre] Bookdrop could not create the book note", e);
+			this.declined.add(key);
+			return null;
+		} finally {
+			this.pending.delete(key);
+		}
+	}
 
 	private key(book: CalibreBook) {
 		return book.uuid ? `uuid:${book.uuid}` : `id:${book.id}`;
@@ -92,15 +128,28 @@ export class NoteWriter {
 		return own ? this.options() : { ...this.options(), section: t("note.calibreSection") };
 	}
 
-	/** Bookdrop 노트에 처음 쓸 때 다음에 다시 찾을 수 있도록 calibre_uuid / calibre_id를 붙인다 */
+	/**
+	 * Bookdrop 노트에 쓴 뒤: 다음에 다시 찾을 수 있도록 calibre_uuid / calibre_id를 붙이고,
+	 * 책장(Bases)에서 보이도록 highlights_calibre에 이 노트의 Calibre Highlight 수를 적는다.
+	 * 그리고 Bookdrop에 알려 '읽기 전'인 책은 '읽는 중'으로 (Bookdrop 설정이 결정).
+	 */
 	private async tagBookNote(file: TFile, book: CalibreBook) {
 		const fm = this.app.metadataCache.getFileCache(file)?.frontmatter;
 		if (fm?.source === "calibre") return;
-		if ((book.uuid && fm?.calibre_uuid === book.uuid) || (!book.uuid && Number(fm?.calibre_id) === book.id)) return;
+		const count = existingUuids(await this.app.vault.read(file)).size;
 		await this.app.fileManager.processFrontMatter(file, (front: Record<string, unknown>) => {
-			front.calibre_id = book.id;
-			if (book.uuid) front.calibre_uuid = book.uuid;
+			const linked = (book.uuid && front.calibre_uuid === book.uuid) || (!book.uuid && Number(front.calibre_id) === book.id);
+			if (!linked) {
+				front.calibre_id = book.id;
+				if (book.uuid) front.calibre_uuid = book.uuid;
+			}
+			front.highlights_calibre = count;
 		});
+		try {
+			await this.bookdrop()?.markReading(file);
+		} catch (e) {
+			console.warn("[ExCalibre] Bookdrop could not update the reading status", e);
+		}
 	}
 
 	/** 이 책의 노트에 이미 들어간 Highlight uuid (노트가 없으면 빈 집합) */
@@ -112,7 +161,12 @@ export class NoteWriter {
 	/** 새 Highlight가 있을 때만 노트를 만들거나 고친다 */
 	async write(book: CalibreBook, highlights: CalibreHighlight[]): Promise<WriteResult | null> {
 		if (!highlights.length) return null;
-		const existing = this.findNote(book);
+		let existing = this.findNote(book);
+		if (!existing) {
+			const made = await this.askBookdrop(book);
+			if (made === "wait") return null;
+			existing = made;
+		}
 		if (existing) {
 			// 먼저 읽어 보고 바뀔 게 없으면 파일을 건드리지 않는다 (10초마다 확인해도 노트가 계속 수정되지 않게)
 			const options = this.optionsFor(existing);

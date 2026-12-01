@@ -43,6 +43,8 @@ export interface ExCalibreSettings {
 	noteFolder: string;
 	autoSync: boolean;
 	bookdropNotes: boolean;
+	/** 책 노트가 없는 책은 Bookdrop으로 책 노트를 만든다 (Bookdrop 0.7+) */
+	bookdropCreate: boolean;
 	devTools: boolean;
 }
 
@@ -66,6 +68,7 @@ export const DEFAULT_SETTINGS: ExCalibreSettings = {
 	noteFolder: "ExCalibre",
 	autoSync: true,
 	bookdropNotes: true,
+	bookdropCreate: true,
 	devTools: false,
 };
 
@@ -113,7 +116,7 @@ interface ButtonDef {
 }
 interface ToggleDef {
 	kind: "toggle";
-	key: "autoSync" | "devTools" | "syncEdits" | "bookdropNotes";
+	key: "autoSync" | "devTools" | "syncEdits" | "bookdropNotes" | "bookdropCreate";
 	name: string;
 	desc: string;
 }
@@ -190,6 +193,7 @@ function layout(): GroupDef[] {
 				{ kind: "folder", key: "noteFolder", name: t("set.noteFolder"), desc: t("set.noteFolder.desc"), placeholder: "ExCalibre" },
 				{ kind: "toggle", key: "autoSync", name: t("set.autoSync"), desc: t("set.autoSync.desc") },
 				{ kind: "toggle", key: "bookdropNotes", name: t("set.bookdropNotes"), desc: t("set.bookdropNotes.desc") },
+				{ kind: "toggle", key: "bookdropCreate", name: t("set.bookdropCreate"), desc: t("set.bookdropCreate.desc") },
 				{
 					kind: "dropdown",
 					key: "highlightLink",
@@ -357,6 +361,7 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 		else if (key === "localLibraryPath") s.localLibraryPath = str.trim();
 		else if (key === "autoSync") s.autoSync = value === true;
 		else if (key === "bookdropNotes") s.bookdropNotes = value === true;
+		else if (key === "bookdropCreate") s.bookdropCreate = value === true;
 		else if (key === "devTools") s.devTools = value === true;
 		else if (isTextKey(key)) s[key] = str.trim();
 	}

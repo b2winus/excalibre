@@ -104,8 +104,10 @@ source: calibre
 If you keep book notes with [Bookdrop](https://github.com/b2winus/bookdrop), ExCalibre writes into **that** note instead of making a second one — matched by ISBN (ISBN-10 and ISBN-13, with or without hyphens, count as the same book).
 
 - Highlights go into a **`## Calibre Highlights`** section, placed just above Bookdrop's `## Notes`. Everything outside that section — book info, your quotes, your notes — is left exactly as it is.
-- The first time, ExCalibre adds `calibre_id` and `calibre_uuid` to the note's frontmatter so it can find it again even if the ISBN changes.
-- Books that already have an ExCalibre note keep using it. Books without a Bookdrop note get an ExCalibre note as before.
+- The first time, ExCalibre adds `calibre_id` and `calibre_uuid` to the note's frontmatter so it can find it again even if the ISBN changes. It also keeps `highlights_calibre` (the number of Calibre Highlights) up to date for Bookdrop's bookshelf.
+- With **Bookdrop 0.7 or later**, ExCalibre tells Bookdrop when Highlights arrive, so a "to read" book becomes "reading" (Bookdrop's setting decides).
+- **Books without a book note:** with Bookdrop 0.7 or later, Bookdrop creates the book note when the first Highlights arrive — by ISBN directly, or through Bookdrop's search window. Close the window and that book gets an ExCalibre note instead. Turn this off with **Create missing book notes with Bookdrop**.
+- Books that already have an ExCalibre note keep using it. Without Bookdrop, books with no book note get an ExCalibre note as before.
 - Turn it off in **Settings → Highlights → Collect in Bookdrop book notes**; then highlights only go to ExCalibre's own notes.
 
 Works with any book note that has an `isbn` (or `isbn13` / `isbn10`) in its frontmatter, not only Bookdrop's.
@@ -292,8 +294,10 @@ source: calibre
 [Bookdrop](https://github.com/b2winus/bookdrop)으로 책 노트를 만들어 두셨다면, ExCalibre는 노트를 따로 만들지 않고 **그 노트에** Highlight를 씁니다. 같은 책인지는 ISBN으로 알아봅니다 (ISBN-10과 ISBN-13, 하이픈이 있든 없든 같은 책으로 봅니다).
 
 - Highlight는 **`## Calibre Highlights`** 섹션에 들어가며, 이 섹션은 Bookdrop의 `## 메모` 바로 위에 만들어집니다. 섹션 밖(책 정보, 직접 옮긴 인용, 메모)은 한 글자도 바꾸지 않습니다.
-- 처음 쓸 때 노트 frontmatter에 `calibre_id`, `calibre_uuid`를 붙여서, 나중에 ISBN이 바뀌어도 다시 찾습니다.
-- 이미 ExCalibre 노트가 있는 책은 그 노트에 계속 씁니다. Bookdrop 노트가 없는 책은 지금처럼 ExCalibre 노트를 만듭니다.
+- 처음 쓸 때 노트 frontmatter에 `calibre_id`, `calibre_uuid`를 붙여서, 나중에 ISBN이 바뀌어도 다시 찾습니다. Bookdrop 책장에서 보이도록 `highlights_calibre`(Calibre Highlight 수)도 적어 둡니다.
+- **Bookdrop 0.7 이상**이면 Highlight가 들어올 때 Bookdrop에 알려, ‘읽기 전’인 책은 ‘읽는 중’이 됩니다 (Bookdrop 설정이 결정).
+- **책 노트가 없는 책:** Bookdrop 0.7 이상이 켜져 있으면 첫 Highlight가 생길 때 Bookdrop이 책 노트를 만듭니다. ISBN이 있으면 바로 찾고, 없으면 Bookdrop 검색 창이 열립니다. 창을 닫으면 그 책은 ExCalibre 노트에 씁니다. **책 노트가 없으면 Bookdrop으로 만들기**로 끌 수 있습니다.
+- 이미 ExCalibre 노트가 있는 책은 그 노트에 계속 씁니다. Bookdrop이 없으면 책 노트가 없는 책은 지금처럼 ExCalibre 노트를 만듭니다.
 - 끄려면 **설정 → Highlight → Bookdrop 책 노트에 모으기**를 끄세요. 끄면 ExCalibre 노트에만 씁니다.
 
 Bookdrop 노트가 아니어도 frontmatter에 `isbn`(또는 `isbn13`·`isbn10`)이 있는 책 노트면 똑같이 동작합니다.
