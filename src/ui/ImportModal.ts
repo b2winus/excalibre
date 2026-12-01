@@ -1,4 +1,5 @@
 import { type App, Modal, Notice, setIcon } from "obsidian";
+import { hasHighlight } from "../notes/format";
 import type { BookHighlights } from "../sources/ServerSource";
 import type { NoteWriter } from "../notes/NoteWriter";
 import { t } from "../i18n";
@@ -77,7 +78,7 @@ export class ImportModal extends Modal {
 		this.rows = await Promise.all(
 			found.map(async (e): Promise<Row> => {
 				const have = await this.writer.importedUuids(e.book);
-				const fresh = e.highlights.filter((h) => !have.has(h.uuid)).length;
+				const fresh = e.highlights.filter((h) => !hasHighlight(have, h.uuid)).length;
 				return {
 					...e,
 					total: e.highlights.length,

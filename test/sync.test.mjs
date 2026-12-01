@@ -64,7 +64,7 @@ test("실시간: 로그인 서버 — 책장을 넘기면 그 책을 찾고, 새
   assert.equal(r[0].write.created, false);
   const note = vault.notes.get("book-uuid-1");
   assert.ok(note.includes("> 방금 칠한 문장") && note.includes("## 3장"));
-  assert.equal((note.match(/excalibre:u-live-1/g) || []).length, 1);
+  assert.equal(note.split(`%%ec:${core.shortId("u-live-1")}%%`).length - 1, 1);
 });
 
 test("실시간: 15분 넘게 지난 '최근 읽은 책'은 지금 읽는 책으로 보지 않음", async () => {

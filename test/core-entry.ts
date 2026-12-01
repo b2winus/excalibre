@@ -15,7 +15,8 @@ export async function loadSql() {
   return (initSqlJs as any)({ wasmBinary });
 }
 export { libraryHomeUrl, bookReaderUrl, pickReadableFormat } from "../src/reader/urls";
-export { mergeIntoNote, renderNewNote, renderHighlight, existingUuids, safeFileName } from "../src/notes/format";
+export { mergeIntoNote, renderNewNote, renderHighlight, existingUuids, hasHighlight, shortId, safeFileName } from "../src/notes/format";
+export { appendToSubsection, migrateLegacySection } from "../src/notes/highlightsSection";
 export { LiveSync } from "../src/sync/LiveSync";
 export { scanLibrary } from "../src/sync/scan";
 export { annotationKeys } from "../src/sources/ServerSource";

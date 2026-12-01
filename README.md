@@ -84,18 +84,18 @@ source: calibre
 
 ## Book I
 
-> [!tip] Green · 2026-11-30 · [Open in book](obsidian://excalibre?…)
+> [!tip] Green · 2026-11-30 · [Open in book](obsidian://excalibre?…) #calibre %%ec:…%%
 > Thou hast made us for Thyself, and our heart is restless, until it repose in Thee.
 >
 > **Note:** Use in Sunday's sermon
-%% excalibre:… %%
 ```
 
 - Highlights are grouped by chapter, in reading order.
 - **Open in book** takes you to that exact spot in the book — in the library pane next to your notes, or in Calibre's desktop viewer (choose in **Settings → Highlights → Link to the highlight**). Older highlights get the link the next time their book is imported.
 - Callout type follows the highlight color: yellow `quote` · green `tip` · blue `info` · red `danger` · purple `example` · underline `note` · strikeout `failure`.
 - **Write anything you like in the note** — ExCalibre adds new highlights and only refreshes highlights you haven't touched; it never changes your writing.
-- Keep the hidden `%% excalibre:… %%` lines: that's how ExCalibre remembers what it already imported.
+- Each highlight is tagged `#calibre` so you can tell or filter where it came from (change or clear it under **Settings → Note format → Source tag**).
+- Keep the small hidden `%%ec:…%%` at the end of each highlight's first line (invisible in Reading view and Live Preview): that's how ExCalibre remembers what it already imported. Older `%% excalibre:… %%` lines are still recognized.
 - Move or rename the note freely — ExCalibre finds it again.
 - **Changed a note or color in Calibre later?** ExCalibre updates that highlight in your note too — unless you've edited that highlight in Obsidian, in which case it's left exactly as you wrote it.
 
@@ -103,7 +103,8 @@ source: calibre
 
 If you keep book notes with [Bookdrop](https://github.com/b2winus/bookdrop), ExCalibre writes into **that** note instead of making a second one — matched by ISBN (ISBN-10 and ISBN-13, with or without hyphens, count as the same book).
 
-- Highlights go into a **`## Calibre Highlights`** section, placed just above Bookdrop's `## Notes`. Everything outside that section — book info, your quotes, your notes — is left exactly as it is.
+- Highlights go into a shared **`## Highlights`** section, under **`### Calibre`** (chapters as `####`), placed just above Bookdrop's `## Notes`. [SuperLink](https://github.com/b2winus/superlink) writes its Supernote highlights under `### Supernote` in the same section, so every Highlight of a book sits together. ExCalibre only touches its own `### Calibre` part.
+- A `## Calibre Highlights` section from an earlier version moves into `## Highlights` › `### Calibre` the next time that book syncs.
 - The first time, ExCalibre adds `calibre_id` and `calibre_uuid` to the note's frontmatter so it can find it again even if the ISBN changes. It also keeps `highlights_calibre` (the number of Calibre Highlights) up to date for Bookdrop's bookshelf.
 - With **Bookdrop 0.7 or later**, ExCalibre tells Bookdrop when Highlights arrive, so a "to read" book becomes "reading" (Bookdrop's setting decides).
 - **Books without a book note:** with Bookdrop 0.7 or later, Bookdrop creates the book note when the first Highlights arrive — by ISBN directly, or through Bookdrop's search window. Close the window and that book gets an ExCalibre note instead. Turn this off with **Create missing book notes with Bookdrop**.
@@ -139,6 +140,7 @@ Works with any book note that has an `isbn` (or `isbn13` / `isbn10`) in its fron
 | `{{date}}` · `{{chapter}}` | Highlight date · chapter | Today's date |
 | `{{link}}` · `{{url}}` | "Open in book" link · just its address | |
 | `{{title}}` · `{{author}}` | Book title · author | Book title · author |
+| `{{tag}}` | Source tag (`#calibre`) | |
 | `{{isbn}}` · `{{calibre_id}}` · `{{calibre_uuid}}` | | Book identifiers |
 
 `{{#note}}…{{/note}}` includes a part only when the value exists (`{{^note}}…{{/note}}` only when it doesn't). Multi-line text keeps the line's `>` or list indentation. In the header's frontmatter, `key: {{value}}` lines are quoted for you and dropped when empty. Template changes apply to newly imported highlights.
@@ -274,18 +276,18 @@ source: calibre
 
 ## 제1권
 
-> [!tip] 초록 · 2026-11-30 · [책에서 보기](obsidian://excalibre?…)
+> [!tip] 초록 · 2026-11-30 · [책에서 보기](obsidian://excalibre?…) #calibre %%ec:…%%
 > 주께서 우리를 주님을 향하도록 지으셨기에, 우리 마음은 주님 안에서 쉬기까지 쉼이 없습니다.
 >
 > **메모:** 주일 설교에 쓰기
-%% excalibre:… %%
 ```
 
 - Highlight는 챕터별로, 읽는 순서대로 들어갑니다.
 - **책에서 보기**를 누르면 책의 바로 그 위치가 열립니다. 노트 옆 서재 창에서 열지, Calibre 데스크톱 뷰어에서 열지는 **설정 → Highlight → Highlight 링크**에서 고르세요. 예전에 가져온 Highlight에도 그 책을 다시 가져올 때 링크가 붙습니다.
 - 색에 따라 콜아웃이 달라요: 노랑 `quote` · 초록 `tip` · 파랑 `info` · 빨강 `danger` · 보라 `example` · 밑줄 `note` · 취소선 `failure`
 - **노트에는 마음껏 쓰세요.** ExCalibre는 새 Highlight를 추가하고, 손대지 않은 Highlight만 갱신할 뿐 직접 쓴 글은 절대 바꾸지 않습니다.
-- 숨겨진 `%% excalibre:… %%` 줄은 이미 가져온 Highlight를 기억하는 표시라 지우지 말아 주세요.
+- Highlight마다 `#calibre` 태그가 붙어 어디서 왔는지 구분하거나 검색할 수 있습니다 (**설정 → 노트 모양 → 출처 태그**에서 바꾸거나 비울 수 있음).
+- 첫 줄 끝의 작은 `%%ec:…%%`는 읽기 모드와 실시간 미리보기에서 보이지 않는 표시로, 이미 가져온 Highlight를 기억합니다. 지우지 말아 주세요. 예전 버전의 `%% excalibre:… %%` 줄도 그대로 알아봅니다.
 - 노트를 옮기거나 이름을 바꿔도 다시 찾아서 이어서 기록합니다.
 - **나중에 Calibre에서 메모나 색을 고치면** 노트의 그 Highlight도 고쳐집니다. 단, 노트에서 직접 고친 Highlight는 쓴 그대로 둡니다.
 
@@ -293,7 +295,8 @@ source: calibre
 
 [Bookdrop](https://github.com/b2winus/bookdrop)으로 책 노트를 만들어 두셨다면, ExCalibre는 노트를 따로 만들지 않고 **그 노트에** Highlight를 씁니다. 같은 책인지는 ISBN으로 알아봅니다 (ISBN-10과 ISBN-13, 하이픈이 있든 없든 같은 책으로 봅니다).
 
-- Highlight는 **`## Calibre Highlights`** 섹션에 들어가며, 이 섹션은 Bookdrop의 `## 메모` 바로 위에 만들어집니다. 섹션 밖(책 정보, 직접 옮긴 인용, 메모)은 한 글자도 바꾸지 않습니다.
+- Highlight는 공용 **`## Highlights`** 섹션의 **`### Calibre`** 아래에(챕터는 `####`) 들어가며, 이 섹션은 Bookdrop의 `## 메모` 바로 위에 만들어집니다. [SuperLink](https://github.com/b2winus/superlink)도 같은 섹션의 `### Supernote` 아래에 쓰므로 한 책의 Highlight가 한곳에 모입니다. ExCalibre는 자기 `### Calibre` 부분만 고치고, 그 밖(책 정보, 직접 옮긴 인용, 메모, Supernote Highlight)은 한 글자도 바꾸지 않습니다.
+- 예전 버전이 만든 `## Calibre Highlights` 섹션은 그 책을 다음에 동기화할 때 `## Highlights` › `### Calibre`로 옮겨집니다.
 - 처음 쓸 때 노트 frontmatter에 `calibre_id`, `calibre_uuid`를 붙여서, 나중에 ISBN이 바뀌어도 다시 찾습니다. Bookdrop 책장에서 보이도록 `highlights_calibre`(Calibre Highlight 수)도 적어 둡니다.
 - **Bookdrop 0.7 이상**이면 Highlight가 들어올 때 Bookdrop에 알려, ‘읽기 전’인 책은 ‘읽는 중’이 됩니다 (Bookdrop 설정이 결정).
 - **책 노트가 없는 책:** Bookdrop 0.7 이상이 켜져 있으면 첫 Highlight가 생길 때 Bookdrop이 책 노트를 만듭니다. ISBN이 있으면 바로 찾고, 없으면 Bookdrop 검색 창이 열립니다. 창을 닫으면 그 책은 ExCalibre 노트에 씁니다. **책 노트가 없으면 Bookdrop으로 만들기**로 끌 수 있습니다.
@@ -329,6 +332,7 @@ Bookdrop 노트가 아니어도 frontmatter에 `isbn`(또는 `isbn13`·`isbn10`)
 | `{{date}}` · `{{chapter}}` | Highlight 날짜 · 챕터 | 오늘 날짜 |
 | `{{link}}` · `{{url}}` | "책에서 보기" 링크 · 주소만 | |
 | `{{title}}` · `{{author}}` | 책 제목 · 저자 | 책 제목 · 저자 |
+| `{{tag}}` | 출처 태그(`#calibre`) | |
 | `{{isbn}}` · `{{calibre_id}}` · `{{calibre_uuid}}` | | 책 식별 정보 |
 
 `{{#note}}…{{/note}}`는 값이 있을 때만, `{{^note}}…{{/note}}`는 없을 때만 들어갑니다. 여러 줄 본문은 그 줄의 `>`나 목록 들여쓰기를 이어 갑니다. 머리말 frontmatter의 `key: {{값}}` 줄은 따옴표가 자동으로 붙고, 값이 없으면 빠집니다. 템플릿은 새로 가져오는 Highlight부터 적용됩니다.

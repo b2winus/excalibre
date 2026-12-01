@@ -1,6 +1,6 @@
 import { type App, TFile, normalizePath } from "obsidian";
 import type { CalibreBook, CalibreHighlight } from "../models";
-import { type NoteOptions, existingUuids, mergeIntoNote, renderNewNote, safeFileName } from "./format";
+import { type BlockPrint, type NoteOptions, existingUuids, mergeIntoNote, renderNewNote, safeFileName } from "./format";
 import { isbnsOf, normalizeIsbn } from "./isbn";
 import { t } from "../i18n";
 import type { BookdropApi } from "../bookdrop";
@@ -42,6 +42,8 @@ export class NoteWriter {
 		private bookdrop: () => BookdropApi | null = () => null,
 		/** 책 노트가 없을 때 Bookdrop으로 만들지 */
 		private createBookNotes: () => boolean = () => false,
+		/** 새로 쓰거나 다시 그린 블록의 변화 감지 값을 플러그인 데이터에 저장 */
+		private savePrints: (prints: Record<string, BlockPrint>) => Promise<void> = async () => {},
 	) {}
 
 	/** Bookdrop이 책 노트를 만드는 중인 책 (그동안 같은 책을 또 묻지 않는다) */
@@ -174,19 +176,22 @@ export class NoteWriter {
 			if (mergeIntoNote(current, highlights, options, book).text === current) return null;
 			let added: CalibreHighlight[] = [];
 			let updated: CalibreHighlight[] = [];
+			let prints: Record<string, BlockPrint> = {};
 			await this.app.vault.process(existing, (text) => {
 				const r = mergeIntoNote(text, highlights, options, book);
 				added = r.added;
 				updated = r.updated;
+				prints = r.prints;
 				return r.text;
 			});
+			if (Object.keys(prints).length) await this.savePrints(prints);
 			const inBookNote = !!options.section;
 			if (inBookNote && added.length) await this.tagBookNote(existing, book);
 			// 링크만 새로 붙은 경우는 조용히 (알림 없이) 끝낸다
 			return added.length || updated.length ? { file: existing, added, updated, created: false, inBookNote } : null;
 		}
 
-		const { text, added } = renderNewNote(book, highlights, this.options());
+		const { text, added, prints } = renderNewNote(book, highlights, this.options());
 		const dir = normalizePath(this.folder() || "ExCalibre");
 		if (!this.app.vault.getAbstractFileByPath(dir)) await this.app.vault.createFolder(dir).catch(() => undefined);
 		let path = normalizePath(`${dir}/${safeFileName(book.title)}.md`);
@@ -195,6 +200,7 @@ export class NoteWriter {
 			path = normalizePath(`${dir}/${safeFileName(book.title)} (${book.id}).md`);
 		}
 		const file = await this.app.vault.create(path, text);
+		await this.savePrints(prints);
 		this.known.set(this.key(book), file.path);
 		return { file, added, updated: [], created: true, inBookNote: false };
 	}

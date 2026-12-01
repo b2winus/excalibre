@@ -56,10 +56,16 @@ export default class ExCalibrePlugin extends Plugin {
 				headerTemplate: this.settings.headerTemplate,
 				chapterLevel: this.settings.chapterLevel,
 				syncEdits: this.settings.syncEdits,
+				sourceTag: this.settings.sourceTag,
+				prints: this.settings.blockPrints,
 			}),
 			() => this.settings.bookdropNotes,
 			() => bookdropApi(this.app),
 			() => this.settings.bookdropCreate,
+			async (prints) => {
+				Object.assign(this.settings.blockPrints, prints);
+				await this.saveData(this.settings);
+			},
 		);
 		this.liveSync = new LiveSync({
 			server: () => this.serverSource(),
@@ -409,6 +415,7 @@ export default class ExCalibrePlugin extends Plugin {
 	async loadSettings() {
 		const saved = (await this.loadData()) as Partial<ExCalibreSettings> | null;
 		this.settings = { ...DEFAULT_SETTINGS, ...(saved ?? {}) };
+		this.settings.blockPrints = { ...(saved?.blockPrints ?? {}) };
 	}
 
 	async saveSettings() {

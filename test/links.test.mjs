@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const core = require("./.build/core.js");
+import { toLegacy05 } from "./legacy.mjs";
 
 const H = (o = {}) => ({ uuid: o.uuid ?? "u1", bookId: 7, format: "EPUB", text: o.text ?? "Love is patient", chapterPath: ["Ch 1"],
   spineIndex: "spine" in o ? o.spine : 3, startCfi: "cfi" in o ? o.cfi : "/4/2[p12]/1:10", timestamp: "2026-11-20T03:00:00.000Z",
@@ -36,7 +37,7 @@ test("링크: 웹 리더 주소에 위치(bookpos) — Calibre 방식으로 읽�
 test("링크: 새 노트의 콜아웃 제목에 '책에서 보기'", () => {
   const { text } = core.renderNewNote(book, [H()], linkFor);
   const title = text.split("\n").find((l) => l.startsWith("> [!"));
-  assert.equal(title, "> [!quote] 노랑 · 2026-11-20 · [책에서 보기](obsidian://excalibre?book=7&fmt=EPUB&cfi=epubcfi%28%2F8%2F4%2F2%5Bp12%5D%2F1%3A10%29)");
+  assert.equal(title, `> [!quote] 노랑 · 2026-11-20 · [책에서 보기](obsidian://excalibre?book=7&fmt=EPUB&cfi=epubcfi%28%2F8%2F4%2F2%5Bp12%5D%2F1%3A10%29) #calibre %%ec:${core.shortId("u1")}%%`);
 });
 
 test("링크: 위치가 없는 하이라이트는 링크 없이", () => {
@@ -46,7 +47,7 @@ test("링크: 위치가 없는 하이라이트는 링크 없이", () => {
 
 test("링크: 이미 가져온 하이라이트에 링크를 한 번만 붙이고, 사용자가 쓴 글은 그대로", () => {
   // 링크 없던 0.5 노트 (표시 줄에 n·h·d가 없던 예전 형식)
-  const old = core.renderNewNote(book, [H(), H({ uuid: "u2", text: "Second", cfi: "/4/2/9:1" })]).text.replace(/(%% excalibre:[^\s%]+)(?: [^%]*)? %%/g, "$1 %%");
+  const old = toLegacy05(core, core.renderNewNote(book, [H(), H({ uuid: "u2", text: "Second", cfi: "/4/2/9:1" })], { sourceTag: "" }).text, ["u1", "u2"]);
   const edited = old.replace("> Love is patient", "> Love is patient\n>\n> 내 생각: (링크 아님) [[다른 노트]]") + "\n내가 쓴 정리 [x](y)\n";
   const r1 = core.mergeIntoNote(edited, [H(), H({ uuid: "u2", text: "Second", cfi: "/4/2/9:1" })], linkFor);
   assert.equal(r1.added.length, 0);

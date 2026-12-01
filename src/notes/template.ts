@@ -114,7 +114,7 @@ export function defaultHeaderTemplate(): string {
 
 export function defaultHighlightTemplate(): string {
 	return [
-		"> [!{{callout}}] {{color}}{{#date}} · {{date}}{{/date}}{{#link}} · {{link}}{{/link}}",
+		"> [!{{callout}}] {{color}}{{#date}} · {{date}}{{/date}}{{#link}} · {{link}}{{/link}}{{#tag}} {{tag}}{{/tag}}",
 		"> {{text}}",
 		"{{#note}}>",
 		`> **${t("note.memo")}:** {{note}}{{/note}}`,
@@ -122,5 +122,5 @@ export function defaultHighlightTemplate(): string {
 }
 
 /** 설정 화면의 변수 설명 */
-export const HIGHLIGHT_VARS = ["text", "note", "color", "colorName", "callout", "date", "chapter", "link", "url", "title", "author"] as const;
+export const HIGHLIGHT_VARS = ["text", "note", "color", "colorName", "callout", "date", "chapter", "link", "url", "title", "author", "tag"] as const;
 export const HEADER_VARS = ["title", "author", "isbn", "calibre_id", "calibre_uuid", "date"] as const;

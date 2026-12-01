@@ -8,6 +8,7 @@ import {
 	type TextComponent,
 	requireApiVersion,
 } from "obsidian";
+import type { BlockPrint } from "./notes/format";
 import type ExCalibrePlugin from "./main";
 import type { SourceMode } from "./sources/resolveSource";
 import type { CalibreUserType } from "./models";
@@ -38,6 +39,10 @@ export interface ExCalibreSettings {
 	highlightLink: HighlightLink;
 	chapterLevel: 0 | 2 | 3;
 	syncEdits: boolean;
+	/** 출처 태그 ("#" 없이), 비우면 없음 */
+	sourceTag: string;
+	/** 쓴 블록의 변화 감지 값 (uuid별) — 설정 화면에는 나오지 않는다 */
+	blockPrints: Record<string, BlockPrint>;
 	headerTemplate: string;
 	highlightTemplate: string;
 	noteFolder: string;
@@ -63,6 +68,8 @@ export const DEFAULT_SETTINGS: ExCalibreSettings = {
 	highlightLink: "reader",
 	chapterLevel: 2,
 	syncEdits: true,
+	sourceTag: "calibre",
+	blockPrints: {},
 	headerTemplate: "",
 	highlightTemplate: "",
 	noteFolder: "ExCalibre",
@@ -76,7 +83,7 @@ export const DEFAULT_SETTINGS: ExCalibreSettings = {
 const USER_TYPES_KEY = "localUserTypesChoice";
 type UserTypesChoice = "both" | CalibreUserType;
 
-type TextKey = "serverUrl" | "libraryId" | "username" | "debugFolder";
+type TextKey = "serverUrl" | "libraryId" | "username" | "debugFolder" | "sourceTag";
 
 interface TextDef {
 	kind: "text";
@@ -217,6 +224,7 @@ function layout(): GroupDef[] {
 					options: { "2": "## …", "3": "### …", "0": t("set.chapterLevel.none") },
 				},
 				{ kind: "toggle", key: "syncEdits", name: t("set.syncEdits"), desc: t("set.syncEdits.desc") },
+				{ kind: "text", key: "sourceTag", name: t("set.sourceTag"), desc: t("set.sourceTag.desc"), placeholder: "calibre" },
 				{
 					kind: "template",
 					key: "highlightTemplate",
@@ -335,7 +343,7 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 	async setControlValue(key: string, value: unknown): Promise<void> {
 		this.apply(key, value);
 		await this.plugin.saveSettings();
-		if (["chapterLevel", "headerTemplate", "highlightTemplate", "highlightLink", "language"].includes(key)) this.refreshPreview();
+		if (["chapterLevel", "headerTemplate", "highlightTemplate", "highlightLink", "language", "sourceTag"].includes(key)) this.refreshPreview();
 		if (key === "libraryView") this.plugin.refreshLibraryViews();
 		// 1.13+는 Obsidian이 선언형 설정을 그리므로 예전 방식으로 다시 그리지 않는다 (설정 창을 다시 열면 바뀜)
 		if (key === "language") this.plugin.onLanguageChanged(() => {
@@ -363,6 +371,7 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 		else if (key === "bookdropNotes") s.bookdropNotes = value === true;
 		else if (key === "bookdropCreate") s.bookdropCreate = value === true;
 		else if (key === "devTools") s.devTools = value === true;
+		else if (key === "sourceTag") s.sourceTag = str.replace(/^#+/, "").trim();
 		else if (isTextKey(key)) s[key] = str.trim();
 	}
 
@@ -445,9 +454,9 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 			highlightTemplate: s.highlightTemplate,
 			headerTemplate: s.headerTemplate,
 			chapterLevel: s.chapterLevel,
+			sourceTag: s.sourceTag,
 		});
-		// 숨김 표시의 지문 값은 예시에서 짧게
-		this.previewEl.setText(text.replace(/(%% excalibre:[^\s%]+)(?: [^%]*)? %%/g, "$1 … %%"));
+		this.previewEl.setText(text);
 	}
 
 	private addLibraryPath(setting: Setting, r: LibraryPathDef) {
