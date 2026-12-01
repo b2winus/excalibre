@@ -21,10 +21,13 @@
 
 **1. Install**
 
-ExCalibre isn't in the community plugin list yet, so install it with **BRAT**:
-1. Install and turn on the **BRAT** community plugin.
-2. Open the command palette (`Cmd/Ctrl + P`) → **BRAT: Add a beta plugin for testing** → type `b2winus/excalibre`.
-3. Go to **Settings → Community plugins** and turn on **ExCalibre**.
+ExCalibre is in Obsidian's official community plugin list.
+1. In Obsidian, open **Settings → Community plugins** (turn off *Restricted mode* if asked) → **Browse**.
+2. Search for **ExCalibre** → **Install** → **Enable**.
+
+Or [open it in Obsidian directly](https://obsidian.md/plugins?id=excalibre). Updates arrive through **Settings → Community plugins → Check for updates**.
+
+> Installed it earlier with **BRAT**? It keeps working. To switch to the official version, remove `b2winus/excalibre` from BRAT's plugin list; your settings and notes stay as they are.
 
 <details>
 <summary>Or install manually</summary>
@@ -213,10 +216,13 @@ If ExCalibre helps your reading, you can [buy me a coffee](https://buymeacoffee.
 
 **1. 설치**
 
-아직 커뮤니티 플러그인 목록에는 없어서 **BRAT**으로 설치합니다.
-1. 커뮤니티 플러그인 **BRAT**을 설치하고 켭니다.
-2. 명령 팔레트(`Cmd/Ctrl + P`) → **BRAT: Add a beta plugin for testing** → `b2winus/excalibre` 입력
-3. **설정 → 커뮤니티 플러그인**에서 **ExCalibre**를 켭니다.
+ExCalibre는 옵시디언 공식 커뮤니티 플러그인에 등록되어 있습니다.
+1. 옵시디언 **설정 → 커뮤니티 플러그인**을 엽니다 (*제한 모드*를 끄라고 하면 끕니다) → **탐색**.
+2. **ExCalibre**를 검색 → **설치** → **활성화**.
+
+[옵시디언에서 바로 열기](https://obsidian.md/plugins?id=excalibre)도 됩니다. 업데이트는 **설정 → 커뮤니티 플러그인 → 업데이트 확인**으로 받습니다.
+
+> 예전에 **BRAT**으로 설치하셨다면 그대로 써도 됩니다. 공식 버전으로 바꾸려면 BRAT의 플러그인 목록에서 `b2winus/excalibre`를 지우세요. 설정과 노트는 그대로 남습니다.
 
 <details>
 <summary>직접 설치하려면</summary>
