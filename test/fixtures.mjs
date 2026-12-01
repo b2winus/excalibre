@@ -171,6 +171,7 @@ export function startMockServer({ users = { paul: "pw" }, auth = true, localWrit
   // 테스트에서 '리더에서 하이라이트를 만들었다' / '책장을 넘겼다'를 흉내낸다
   const reader = {
     highlight(user, bookId, annot) { ((webAnnots[user] ??= {})[bookId] ??= []).push(annot); },
+    edit(user, bookId, uuid, changes) { Object.assign(webAnnots[user][bookId].find((a) => a.uuid === uuid), changes); },
     turnPage(user, bookId, atMs = Date.now()) {
       const list = (recentlyRead[user] ??= []).filter((x) => x.book_id !== bookId);
       list.unshift({ library_id: "Calibre_Library", book_id: bookId, format: "EPUB", cfi: "/2", epoch: atMs * 1e6, pos_frac: 0.1, tooltip: "" });

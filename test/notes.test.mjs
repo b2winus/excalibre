@@ -8,12 +8,18 @@ const book = { id: 1, uuid: "book-uuid-1", title: '사랑에 "관하여"', autho
 const H = (uuid, text, o = {}) => ({ uuid, bookId: 1, format: "EPUB", text, chapterPath: o.ch ?? ["1장 사랑"], spineIndex: o.spine ?? 2,
   startCfi: o.cfi ?? "/2/4:10", timestamp: o.ts ?? "2026-11-20T03:00:00.000Z", color: o.color ?? "yellow", notes: o.notes, source: "server", userType: "web", user: "paul" });
 
-test("노트: 새 노트 — frontmatter, 챕터 제목, 색별 콜아웃, 메모, 숨김 표시", () => {
-  const { text, added } = core.renderNewNote(book, [
+// 0.6 표시 줄의 n·h·d 값은 따로 확인하고, 모양 비교에서는 뺀다
+const plain = (t) => t.replace(/(%% excalibre:[^\s%]+)(?: [^%]*)? %%/g, "$1 %%");
+
+test("노트: 새 노트 — frontmatter, 챕터 제목, 색별 콜아웃, 메모, 숨김 표시 (기본 템플릿 = 0.5까지와 같은 모양)", () => {
+  const { text: rawText, added } = core.renderNewNote(book, [
     H("a", "하나님은 사랑이시라"),
     H("b", "사랑은 오래 참고\n사랑은 온유하며", { color: "green", notes: "고전 13장과 연결", cfi: "/2/4:90" }),
   ]);
   assert.equal(added.length, 2);
+  assert.match(rawText, /%% excalibre:a n=2 h=\w+ d=\w+ %%/);
+  assert.match(rawText, /%% excalibre:b n=5 h=\w+ d=\w+ %%/);
+  const text = plain(rawText);
   assert.equal(text, [
     "---",
     'title: "사랑에 \\"관하여\\""',

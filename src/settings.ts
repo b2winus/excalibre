@@ -1,9 +1,22 @@
-import { type App, Platform, PluginSettingTab, Setting, type SettingDefinitionItem, type TextComponent, requireApiVersion } from "obsidian";
+import {
+	type App,
+	Platform,
+	PluginSettingTab,
+	Setting,
+	type SettingDefinitionItem,
+	type TextAreaComponent,
+	type TextComponent,
+	requireApiVersion,
+} from "obsidian";
 import type ExCalibrePlugin from "./main";
 import type { SourceMode } from "./sources/resolveSource";
 import type { CalibreUserType } from "./models";
 import { FolderSuggest } from "./ui/FolderSuggest";
 import { t } from "./i18n";
+import { HEADER_VARS, HIGHLIGHT_VARS, defaultHeaderTemplate, defaultHighlightTemplate } from "./notes/template";
+import { renderNewNote } from "./notes/format";
+import { readerHighlightLink } from "./reader/urls";
+import type { CalibreHighlight } from "./models";
 
 export type ReaderLocation = "split" | "tab" | "sidebar";
 export type LanguageSetting = "auto" | "ko" | "en";
@@ -23,6 +36,10 @@ export interface ExCalibreSettings {
 	readerLocation: ReaderLocation;
 	libraryView: LibraryView;
 	highlightLink: HighlightLink;
+	chapterLevel: 0 | 2 | 3;
+	syncEdits: boolean;
+	headerTemplate: string;
+	highlightTemplate: string;
 	noteFolder: string;
 	autoSync: boolean;
 	devTools: boolean;
@@ -41,6 +58,10 @@ export const DEFAULT_SETTINGS: ExCalibreSettings = {
 	readerLocation: "split",
 	libraryView: "simple",
 	highlightLink: "reader",
+	chapterLevel: 2,
+	syncEdits: true,
+	headerTemplate: "",
+	highlightTemplate: "",
 	noteFolder: "ExCalibre",
 	autoSync: true,
 	devTools: false,
@@ -61,7 +82,7 @@ interface TextDef {
 }
 interface DropdownDef {
 	kind: "dropdown";
-	key: "language" | "sourceMode" | "readerLocation" | "libraryView" | "highlightLink" | typeof USER_TYPES_KEY;
+	key: "language" | "sourceMode" | "readerLocation" | "libraryView" | "highlightLink" | "chapterLevel" | typeof USER_TYPES_KEY;
 	name: string;
 	desc: string;
 	options: Record<string, string>;
@@ -90,7 +111,22 @@ interface ButtonDef {
 }
 interface ToggleDef {
 	kind: "toggle";
-	key: "autoSync" | "devTools";
+	key: "autoSync" | "devTools" | "syncEdits";
+	name: string;
+	desc: string;
+}
+/** 여러 줄 템플릿 편집 칸 + 기본값 버튼 */
+interface TemplateDef {
+	kind: "template";
+	key: "headerTemplate" | "highlightTemplate";
+	name: string;
+	desc: string;
+	vars: readonly string[];
+	fallback: () => string;
+}
+/** 템플릿 미리보기 */
+interface PreviewDef {
+	kind: "preview";
 	name: string;
 	desc: string;
 }
@@ -99,7 +135,7 @@ interface PasswordDef {
 	name: string;
 	desc: string;
 }
-type RowDef = TextDef | DropdownDef | ToggleDef | FolderDef | LibraryPathDef | PasswordDef | ButtonDef;
+type RowDef = TextDef | DropdownDef | ToggleDef | FolderDef | LibraryPathDef | PasswordDef | ButtonDef | TemplateDef | PreviewDef;
 interface GroupDef {
 	heading?: string;
 	desktopOnly?: boolean;
@@ -164,6 +200,36 @@ function layout(): GroupDef[] {
 			],
 		},
 		{
+			heading: t("set.group.noteFormat"),
+			rows: [
+				{
+					kind: "dropdown",
+					key: "chapterLevel",
+					name: t("set.chapterLevel"),
+					desc: t("set.chapterLevel.desc"),
+					options: { "2": "## …", "3": "### …", "0": t("set.chapterLevel.none") },
+				},
+				{ kind: "toggle", key: "syncEdits", name: t("set.syncEdits"), desc: t("set.syncEdits.desc") },
+				{
+					kind: "template",
+					key: "highlightTemplate",
+					name: t("set.highlightTemplate"),
+					desc: t("set.highlightTemplate.desc"),
+					vars: HIGHLIGHT_VARS,
+					fallback: defaultHighlightTemplate,
+				},
+				{
+					kind: "template",
+					key: "headerTemplate",
+					name: t("set.headerTemplate"),
+					desc: t("set.headerTemplate.desc"),
+					vars: HEADER_VARS,
+					fallback: defaultHeaderTemplate,
+				},
+				{ kind: "preview", name: t("set.template.preview"), desc: t("set.template.preview.desc") },
+			],
+		},
+		{
 			heading: t("set.group.reading"),
 			rows: [
 				{
@@ -211,6 +277,8 @@ function layout(): GroupDef[] {
 }
 
 export class ExCalibreSettingTab extends PluginSettingTab {
+	private previewEl: HTMLElement | null = null;
+
 	constructor(
 		app: App,
 		readonly plugin: ExCalibrePlugin,
@@ -235,6 +303,10 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 						return { name: r.name, desc: r.desc, render: (setting: Setting) => this.addFolder(setting, r) };
 					case "libraryPath":
 						return { name: r.name, desc: r.desc, render: (setting: Setting) => this.addLibraryPath(setting, r) };
+					case "template":
+						return { name: r.name, desc: r.desc, render: (setting: Setting) => this.addTemplate(setting, r) };
+					case "preview":
+						return { name: r.name, desc: r.desc, render: (setting: Setting) => this.addPreview(setting) };
 					case "toggle":
 						return { name: r.name, desc: r.desc, control: { type: "toggle", key: r.key } };
 					case "dropdown":
@@ -249,14 +321,16 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 	getControlValue(key: string): unknown {
 		const s = this.plugin.settings;
 		if (key === USER_TYPES_KEY) return userTypesChoice(s.localUserTypes);
+		if (key === "chapterLevel") return String(s.chapterLevel);
 		return s[key as keyof ExCalibreSettings];
 	}
 
 	async setControlValue(key: string, value: unknown): Promise<void> {
 		this.apply(key, value);
 		await this.plugin.saveSettings();
-		// 1.13+는 Obsidian이 선언형 설정을 그리므로 예전 방식으로 다시 그리지 않는다 (설정 창을 다시 열면 바뀜)
+		if (["chapterLevel", "headerTemplate", "highlightTemplate", "highlightLink", "language"].includes(key)) this.refreshPreview();
 		if (key === "libraryView") this.plugin.refreshLibraryViews();
+		// 1.13+는 Obsidian이 선언형 설정을 그리므로 예전 방식으로 다시 그리지 않는다 (설정 창을 다시 열면 바뀜)
 		if (key === "language") this.plugin.onLanguageChanged(() => {
 			if (!requireApiVersion("1.13.0")) this.display();
 		});
@@ -271,6 +345,9 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 		else if (key === "sourceMode") s.sourceMode = str as SourceMode;
 		else if (key === "readerLocation") s.readerLocation = str as ReaderLocation;
 		else if (key === "libraryView") s.libraryView = str === "calibre" ? "calibre" : "simple";
+		else if (key === "chapterLevel") s.chapterLevel = str === "3" ? 3 : str === "0" ? 0 : 2;
+		else if (key === "syncEdits") s.syncEdits = value === true;
+		else if (key === "headerTemplate" || key === "highlightTemplate") s[key] = str;
 		else if (key === "highlightLink") s.highlightLink = str === "app" || str === "none" ? str : "reader";
 		else if (key === "debugFolder") s.debugFolder = str.trim() || DEFAULT_SETTINGS.debugFolder;
 		else if (key === "noteFolder") s.noteFolder = str.trim().replace(/^\/+|\/+$/g, "") || DEFAULT_SETTINGS.noteFolder;
@@ -305,6 +382,63 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 			text.setValue(this.textValue(r.key)).onChange((v) => this.setControlValue(r.key, v));
 			new FolderSuggest(this.app, text.inputEl, (path) => void this.setControlValue(r.key, path));
 		});
+	}
+
+	/** 템플릿 편집 칸: 비어 있으면 기본값을 보여 주고, 기본값과 같게 고치면 다시 '기본값'으로 저장 */
+	private addTemplate(setting: Setting, r: TemplateDef) {
+		setting.settingEl.addClass("excalibre-template-setting");
+		setting.descEl.createDiv({ cls: "excalibre-template-vars", text: `${t("set.template.vars")}: ${r.vars.map((v) => `{{${v}}}`).join(" ")}` });
+		let area: TextAreaComponent | null = null;
+		setting.addTextArea((ta) => {
+			area = ta;
+			ta.inputEl.rows = r.key === "highlightTemplate" ? 5 : 9;
+			ta.inputEl.addClass("excalibre-template-input");
+			ta.inputEl.spellcheck = false;
+			ta.setValue(this.plugin.settings[r.key] || r.fallback()).onChange((v) => {
+				void this.setControlValue(r.key, v.trim() === r.fallback().trim() ? "" : v);
+			});
+		});
+		setting.addButton((b) =>
+			b.setButtonText(t("set.template.reset")).onClick(() => {
+				area?.setValue(r.fallback());
+				void this.setControlValue(r.key, "");
+			}),
+		);
+	}
+
+	/** 지금 설정으로 만든 예시 노트 */
+	private addPreview(setting: Setting) {
+		setting.settingEl.addClass("excalibre-template-setting");
+		this.previewEl = setting.settingEl.createEl("pre", { cls: "excalibre-template-preview" });
+		this.refreshPreview();
+	}
+
+	private refreshPreview() {
+		if (!this.previewEl) return;
+		const s = this.plugin.settings;
+		const book = { id: 12, uuid: "8f3c…", title: t("sample.title"), authors: [t("sample.author")], formats: ["EPUB"] };
+		const base: Omit<CalibreHighlight, "uuid" | "text" | "chapterPath"> = {
+			bookId: 12,
+			format: "EPUB",
+			spineIndex: 2,
+			startCfi: "/4/2/1:0",
+			timestamp: new Date().toISOString(),
+			source: "server",
+			userType: "web",
+			user: "*",
+		};
+		const sample: CalibreHighlight[] = [
+			{ ...base, uuid: "sample-1", text: t("sample.text1"), notes: t("sample.note1"), color: "green", chapterPath: [t("sample.ch1")] },
+			{ ...base, uuid: "sample-2", text: t("sample.text2"), color: "yellow", chapterPath: [t("sample.ch2")], spineIndex: 9 },
+		];
+		const { text } = renderNewNote(book, sample, {
+			linkFor: s.highlightLink === "none" ? undefined : (h) => readerHighlightLink(h)?.replace(/\?.*/, "?…"),
+			highlightTemplate: s.highlightTemplate,
+			headerTemplate: s.headerTemplate,
+			chapterLevel: s.chapterLevel,
+		});
+		// 숨김 표시의 지문 값은 예시에서 짧게
+		this.previewEl.setText(text.replace(/(%% excalibre:[^\s%]+)(?: [^%]*)? %%/g, "$1 … %%"));
 	}
 
 	private addLibraryPath(setting: Setting, r: LibraryPathDef) {
@@ -354,6 +488,12 @@ export class ExCalibreSettingTab extends PluginSettingTab {
 						break;
 					case "libraryPath":
 						this.addLibraryPath(setting, r);
+						break;
+					case "template":
+						this.addTemplate(setting, r);
+						break;
+					case "preview":
+						this.addPreview(setting);
 						break;
 					case "toggle":
 						setting.addToggle((tg) => tg.setValue(this.plugin.settings[r.key]).onChange((v) => this.setControlValue(r.key, v)));

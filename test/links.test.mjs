@@ -45,7 +45,8 @@ test("링크: 위치가 없는 하이라이트는 링크 없이", () => {
 });
 
 test("링크: 이미 가져온 하이라이트에 링크를 한 번만 붙이고, 사용자가 쓴 글은 그대로", () => {
-  const old = core.renderNewNote(book, [H(), H({ uuid: "u2", text: "Second", cfi: "/4/2/9:1" })]).text; // 링크 없던 예전 노트
+  // 링크 없던 0.5 노트 (표시 줄에 n·h·d가 없던 예전 형식)
+  const old = core.renderNewNote(book, [H(), H({ uuid: "u2", text: "Second", cfi: "/4/2/9:1" })]).text.replace(/(%% excalibre:[^\s%]+)(?: [^%]*)? %%/g, "$1 %%");
   const edited = old.replace("> Love is patient", "> Love is patient\n>\n> 내 생각: (링크 아님) [[다른 노트]]") + "\n내가 쓴 정리 [x](y)\n";
   const r1 = core.mergeIntoNote(edited, [H(), H({ uuid: "u2", text: "Second", cfi: "/4/2/9:1" })], linkFor);
   assert.equal(r1.added.length, 0);

@@ -1,10 +1,12 @@
 import { type App, TFile, normalizePath } from "obsidian";
 import type { CalibreBook, CalibreHighlight } from "../models";
-import { type LinkFor, existingUuids, mergeIntoNote, renderNewNote, safeFileName } from "./format";
+import { type NoteOptions, existingUuids, mergeIntoNote, renderNewNote, safeFileName } from "./format";
 
 export interface WriteResult {
 	file: TFile;
 	added: CalibreHighlight[];
+	/** Calibre에서 바뀐 메모·색을 반영해 다시 그린 하이라이트 */
+	updated: CalibreHighlight[];
 	created: boolean;
 }
 
@@ -19,8 +21,8 @@ export class NoteWriter {
 	constructor(
 		private app: App,
 		private folder: () => string,
-		/** 하이라이트마다 붙일 "책에서 보기" 링크 (설정에 따라 없을 수도) */
-		private linkFor: () => LinkFor | undefined = () => undefined,
+		/** 노트 모양 (템플릿·링크·챕터 단계·메모 반영) — 설정에서 그때그때 읽는다 */
+		private options: () => NoteOptions = () => ({}),
 	) {}
 
 	private key(book: CalibreBook) {
@@ -58,20 +60,22 @@ export class NoteWriter {
 		const existing = this.findNote(book);
 		if (existing) {
 			// 먼저 읽어 보고 바뀔 게 없으면 파일을 건드리지 않는다 (10초마다 확인해도 노트가 계속 수정되지 않게)
-			const linkFor = this.linkFor();
+			const options = this.options();
 			const current = await this.app.vault.cachedRead(existing);
-			if (mergeIntoNote(current, highlights, linkFor).text === current) return null;
+			if (mergeIntoNote(current, highlights, options, book).text === current) return null;
 			let added: CalibreHighlight[] = [];
+			let updated: CalibreHighlight[] = [];
 			await this.app.vault.process(existing, (text) => {
-				const r = mergeIntoNote(text, highlights, linkFor);
+				const r = mergeIntoNote(text, highlights, options, book);
 				added = r.added;
+				updated = r.updated;
 				return r.text;
 			});
 			// 링크만 새로 붙은 경우는 조용히 (알림 없이) 끝낸다
-			return added.length ? { file: existing, added, created: false } : null;
+			return added.length || updated.length ? { file: existing, added, updated, created: false } : null;
 		}
 
-		const { text, added } = renderNewNote(book, highlights, this.linkFor());
+		const { text, added } = renderNewNote(book, highlights, this.options());
 		const dir = normalizePath(this.folder() || "ExCalibre");
 		if (!this.app.vault.getAbstractFileByPath(dir)) await this.app.vault.createFolder(dir).catch(() => undefined);
 		let path = normalizePath(`${dir}/${safeFileName(book.title)}.md`);
@@ -81,6 +85,6 @@ export class NoteWriter {
 		}
 		const file = await this.app.vault.create(path, text);
 		this.known.set(this.key(book), file.path);
-		return { file, added, created: true };
+		return { file, added, updated: [], created: true };
 	}
 }

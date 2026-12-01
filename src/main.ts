@@ -40,7 +40,13 @@ export default class ExCalibrePlugin extends Plugin {
 		this.writer = new NoteWriter(
 			this.app,
 			() => this.settings.noteFolder,
-			() => this.linkFor(),
+			() => ({
+				linkFor: this.linkFor(),
+				highlightTemplate: this.settings.highlightTemplate,
+				headerTemplate: this.settings.headerTemplate,
+				chapterLevel: this.settings.chapterLevel,
+				syncEdits: this.settings.syncEdits,
+			}),
 		);
 		this.liveSync = new LiveSync({
 			server: () => this.serverSource(),
@@ -48,7 +54,7 @@ export default class ExCalibrePlugin extends Plugin {
 			mode: () => this.settings.sourceMode,
 			write: async (book, hs) => {
 				const r = await this.writer.write(book, hs);
-				return r ? { added: r.added.length, notePath: r.file.path, created: r.created } : null;
+				return r ? { added: r.added.length, updated: r.updated.length, notePath: r.file.path, created: r.created } : null;
 			},
 		});
 		// 서재 창이 열려 있고 자동 가져오기가 켜져 있을 때만 실제로 확인한다
@@ -239,7 +245,10 @@ export default class ExCalibrePlugin extends Plugin {
 	private reportSync(results: SyncedBook[], manual: boolean) {
 		for (const r of results) {
 			const msg = createFragment((f) => {
-				f.appendText(`ExCalibre: ${t(r.write.created ? "notice.addedNew" : "notice.added", { title: r.book.title, n: r.write.added })}`);
+				const parts: string[] = [];
+				if (r.write.added) parts.push(t(r.write.created ? "notice.addedNew" : "notice.added", { title: r.book.title, n: r.write.added }));
+				if (r.write.updated) parts.push(t("notice.updated", { title: r.book.title, n: r.write.updated }));
+				f.appendText(`ExCalibre: ${parts.join("")}`);
 				const link = f.createEl("a", { text: t("notice.open"), href: "#" });
 				link.addEventListener("click", (evt) => {
 					evt.preventDefault();
@@ -257,7 +266,7 @@ export default class ExCalibrePlugin extends Plugin {
 		let text: string;
 		if (!this.settings.autoSync) text = t("sync.off");
 		else if (this.liveSync.lastError) text = t("sync.problem", { error: this.liveSync.lastError });
-		else if (results.length) text = t("sync.done", { time, n: results.reduce((n, r) => n + r.write.added, 0) });
+		else if (results.length) text = t("sync.done", { time, n: results.reduce((n, r) => n + r.write.added + r.write.updated, 0) });
 		else text = t("sync.on");
 		for (const v of this.readerViews()) v.setSyncStatus(text);
 	}

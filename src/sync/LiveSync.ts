@@ -8,6 +8,8 @@ import { t } from "../i18n";
 /** 노트 쓰기 결과 (Obsidian 쪽 NoteWriter가 돌려준다) */
 export interface SyncWrite {
 	added: number;
+	/** Calibre에서 바뀐 메모·색을 반영한 수 */
+	updated: number;
 	notePath: string;
 	created: boolean;
 }
@@ -92,7 +94,7 @@ export class LiveSync {
 	async syncBook(book: CalibreBook, via: DetectVia = "manual"): Promise<SyncedBook | null> {
 		const highlights = await this.highlightsFor(book);
 		const write = await this.deps.write(book, highlights);
-		return write && write.added > 0 ? { book, write, via } : null;
+		return write && (write.added > 0 || write.updated > 0) ? { book, write, via } : null;
 	}
 
 	/** 지금 읽는 중인 책들 (중복 없이, 많아야 5권) */

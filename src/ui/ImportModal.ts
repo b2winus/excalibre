@@ -225,7 +225,7 @@ export class ImportModal extends Modal {
 				const w = await this.writer.write(r.book, r.highlights);
 				if (w) {
 					books++;
-					added += w.added.length;
+					added += w.added.length + w.updated.length;
 				}
 				r.fresh = 0;
 				r.hasNote = true;

@@ -94,9 +94,41 @@ source: calibre
 - Highlights are grouped by chapter, in reading order.
 - **Open in book** takes you to that exact spot in the book — in the library pane next to your notes, or in Calibre's desktop viewer (choose in **Settings → Highlights → Link to the highlight**). Older highlights get the link the next time their book is imported.
 - Callout type follows the highlight color: yellow `quote` · green `tip` · blue `info` · red `danger` · purple `example` · underline `note` · strikeout `failure`.
-- **Write anything you like in the note** — ExCalibre only adds new highlights (and their links); it never changes your writing.
+- **Write anything you like in the note** — ExCalibre adds new highlights and only refreshes highlights you haven't touched; it never changes your writing.
 - Keep the hidden `%% excalibre:… %%` lines: that's how ExCalibre remembers what it already imported.
 - Move or rename the note freely — ExCalibre finds it again.
+- **Changed a note or color in Calibre later?** ExCalibre updates that highlight in your note too — unless you've edited that highlight in Obsidian, in which case it's left exactly as you wrote it.
+
+### Make the notes your own (templates)
+
+**Settings → Note format** lets you design the note. A live preview shows the result as you type; **Reset to default** brings back the standard look.
+
+- **Chapter headings:** `##`, `###`, or don't group by chapter
+- **Highlight format** — for example, a simple list:
+  ```
+  - {{text}} ({{color}}){{#note}}
+    - 💭 {{note}}{{/note}}
+  ```
+- **Note header** — the frontmatter and anything else at the top of a new note:
+  ```
+  ---
+  title: {{title}}
+  author: {{author}}
+  tags: [book]
+  ---
+  # {{title}}
+  ```
+
+| Value | Highlight format | Note header |
+|---|---|---|
+| `{{text}}` · `{{note}}` | The highlighted text · your note in Calibre | |
+| `{{color}}` · `{{colorName}}` · `{{callout}}` | Color label (Green) · raw name (green) · callout type (tip) | |
+| `{{date}}` · `{{chapter}}` | Highlight date · chapter | Today's date |
+| `{{link}}` · `{{url}}` | "Open in book" link · just its address | |
+| `{{title}}` · `{{author}}` | Book title · author | Book title · author |
+| `{{isbn}}` · `{{calibre_id}}` · `{{calibre_uuid}}` | | Book identifiers |
+
+`{{#note}}…{{/note}}` includes a part only when the value exists (`{{^note}}…{{/note}}` only when it doesn't). Multi-line text keeps the line's `>` or list indentation. In the header's frontmatter, `key: {{value}}` lines are quoted for you and dropped when empty. Template changes apply to newly imported highlights.
 
 ### Settings at a glance
 
@@ -105,6 +137,7 @@ source: calibre
 | **Language** | Auto (follows Obsidian) / 한국어 / English |
 | **Calibre connection** | Server address · username & password (only if your server requires a login) · **Test connection** · library ID |
 | **Highlights** | Save location · auto-import while reading · **link to the highlight** (library pane / Calibre app / none) · where to import from (*Auto* is right for most people) |
+| **Note format** | Chapter headings · apply edits made in Calibre · highlight format · note header · live preview |
 | **Reading** | Where the library opens: split pane / new tab / right sidebar · **Library view**: ExCalibre's simple list, or the **full Calibre** web interface with all its menus |
 | **Local Calibre library** *(desktop)* | To also import highlights from **Calibre's desktop viewer**: press **Find automatically** (reads Calibre's own settings) or **Browse** and pick `metadata.db` in your library folder. ExCalibre only reads it. |
 | **Developer** | Developer tools — only needed when reporting a problem |
@@ -238,9 +271,41 @@ source: calibre
 - 하이라이트는 챕터별로, 읽는 순서대로 들어갑니다.
 - **책에서 보기**를 누르면 책의 바로 그 위치가 열립니다. 노트 옆 서재 창에서 열지, Calibre 데스크톱 뷰어에서 열지는 **설정 → 하이라이트 → 하이라이트 링크**에서 고르세요. 예전에 가져온 하이라이트에도 그 책을 다시 가져올 때 링크가 붙습니다.
 - 색에 따라 콜아웃이 달라요: 노랑 `quote` · 초록 `tip` · 파랑 `info` · 빨강 `danger` · 보라 `example` · 밑줄 `note` · 취소선 `failure`
-- **노트에는 마음껏 쓰세요.** ExCalibre는 새 하이라이트(와 그 링크)를 추가만 하고, 직접 쓴 글은 절대 바꾸지 않습니다.
+- **노트에는 마음껏 쓰세요.** ExCalibre는 새 하이라이트를 추가하고, 손대지 않은 하이라이트만 갱신할 뿐 직접 쓴 글은 절대 바꾸지 않습니다.
 - 숨겨진 `%% excalibre:… %%` 줄은 이미 가져온 하이라이트를 기억하는 표시라 지우지 말아 주세요.
 - 노트를 옮기거나 이름을 바꿔도 다시 찾아서 이어서 기록합니다.
+- **나중에 Calibre에서 메모나 색을 고치면** 노트의 그 하이라이트도 고쳐집니다. 단, 노트에서 직접 고친 하이라이트는 쓴 그대로 둡니다.
+
+### 내 스타일로 노트 꾸미기 (템플릿)
+
+**설정 → 노트 모양**에서 노트 모양을 직접 정할 수 있습니다. 고치는 대로 미리보기가 바뀌고, **기본값으로**를 누르면 원래 모양으로 돌아갑니다.
+
+- **챕터 제목:** `##` / `###` / 챕터로 묶지 않음
+- **하이라이트 모양** — 예: 간단한 목록
+  ```
+  - {{text}} ({{color}}){{#note}}
+    - 💭 {{note}}{{/note}}
+  ```
+- **노트 머리말** — 새 노트 맨 위에 들어가는 frontmatter와 내용:
+  ```
+  ---
+  title: {{title}}
+  author: {{author}}
+  tags: [독서]
+  ---
+  # {{title}}
+  ```
+
+| 값 | 하이라이트 모양 | 노트 머리말 |
+|---|---|---|
+| `{{text}}` · `{{note}}` | 하이라이트 본문 · Calibre에서 쓴 메모 | |
+| `{{color}}` · `{{colorName}}` · `{{callout}}` | 색 이름(초록) · 영문 이름(green) · 콜아웃 종류(tip) | |
+| `{{date}}` · `{{chapter}}` | 하이라이트 날짜 · 챕터 | 오늘 날짜 |
+| `{{link}}` · `{{url}}` | "책에서 보기" 링크 · 주소만 | |
+| `{{title}}` · `{{author}}` | 책 제목 · 저자 | 책 제목 · 저자 |
+| `{{isbn}}` · `{{calibre_id}}` · `{{calibre_uuid}}` | | 책 식별 정보 |
+
+`{{#note}}…{{/note}}`는 값이 있을 때만, `{{^note}}…{{/note}}`는 없을 때만 들어갑니다. 여러 줄 본문은 그 줄의 `>`나 목록 들여쓰기를 이어 갑니다. 머리말 frontmatter의 `key: {{값}}` 줄은 따옴표가 자동으로 붙고, 값이 없으면 빠집니다. 템플릿은 새로 가져오는 하이라이트부터 적용됩니다.
 
 ### 설정 한눈에 보기
 
@@ -249,6 +314,7 @@ source: calibre
 | **언어** | 자동 (Obsidian 언어) / 한국어 / English |
 | **Calibre 연결** | 서버 주소 · 사용자 이름과 비밀번호 (로그인을 켠 서버만) · **연결 테스트** · 서재 ID |
 | **하이라이트** | 저장 위치 · 읽는 동안 자동 가져오기 · **하이라이트 링크** (서재 창 / Calibre 앱 / 없음) · 가져올 곳 (보통 *자동*이면 됩니다) |
+| **노트 모양** | 챕터 제목 · Calibre에서 고친 메모·색 반영 · 하이라이트 모양 · 노트 머리말 · 미리보기 |
 | **책 읽기** | 서재 창 위치: 분할 화면 / 새 탭 / 오른쪽 사이드바 · **서재 화면**: ExCalibre 목록(간단) 또는 메뉴가 다 있는 **Calibre 전체 화면** |
 | **내 컴퓨터의 Calibre 서재** *(데스크톱)* | **Calibre 데스크톱 뷰어**에서 칠한 하이라이트도 가져오려면: **자동 찾기** (Calibre 설정에서 위치를 읽어 옴) 또는 **찾아보기**로 서재 폴더 안의 `metadata.db`를 고르세요. 읽기만 합니다. |
 | **개발자** | 개발자 도구 — 문제를 알릴 때만 필요 |
@@ -301,7 +367,7 @@ ExCalibre가 독서에 도움이 됐다면 [커피 한 잔](https://buymeacoffee
 - ~~0.3 — Simpler interface, library list, read-only notice · 간결한 화면, 서재 목록, 읽기 전용 안내~~ ✓
 - ~~0.4 — English/Korean interface, folder pickers, new icon · 한/영 인터페이스, 폴더 선택, 새 아이콘~~ ✓
 - ~~0.5 — Jump from a highlight to that spot in the book · 하이라이트에서 책의 그 위치로 이동~~ ✓
-- 0.6 — Note templates; sync edited Calibre notes · 노트 템플릿, Calibre에서 고친 메모 반영
+- ~~0.6 — Note templates; sync edited Calibre notes · 노트 템플릿, Calibre에서 고친 메모 반영~~ ✓
 - 0.7 — Link with [Bookdrop](https://github.com/b2winus/bookdrop) · Bookdrop 책 노트와 연결
 
 ### Development

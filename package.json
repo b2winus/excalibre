@@ -1,12 +1,12 @@
 {
   "name": "excalibre",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Read your Calibre library and sync your highlights and notes into your vault.",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",
     "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
-    "test": "node test/build.mjs && node --no-warnings --test test/sources.test.mjs test/notes.test.mjs test/sync.test.mjs test/scan.test.mjs test/i18n.test.mjs test/links.test.mjs",
+    "test": "node test/build.mjs && node --no-warnings --test test/sources.test.mjs test/notes.test.mjs test/sync.test.mjs test/scan.test.mjs test/i18n.test.mjs test/links.test.mjs test/template.test.mjs",
     "lint": "eslint ."
   },
   "author": "Paul Hong",

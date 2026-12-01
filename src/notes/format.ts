@@ -1,6 +1,7 @@
 import type { CalibreBook, CalibreHighlight } from "../models";
 import { compareReadingOrder } from "../sources/normalize";
 import { type Key, t } from "../i18n";
+import { defaultHeaderTemplate, defaultHighlightTemplate, fingerprint, renderHeader, renderTemplate } from "./template";
 
 /**
  * 독서 노트 모양 (Obsidian에 의존하지 않는 순수 함수 — 테스트 가능).
@@ -21,7 +22,14 @@ import { type Key, t } from "../i18n";
  * 맨 끝의 %% 주석 %%는 읽기 화면에서 보이지 않는다. 이미 가져온 하이라이트인지 확인하는 표시다.
  */
 
-const MARKER_RE = /%% excalibre:([^\s%]+) %%/g;
+/**
+ * 블록 끝의 숨김 표시.
+ *   %% excalibre:<uuid> %%                        ← 0.5까지 (예전 노트)
+ *   %% excalibre:<uuid> n=<줄 수> h=<블록 지문> d=<데이터 지문> %%   ← 0.6부터
+ * n·h로 "ExCalibre가 쓴 그대로인지(사용자가 안 고쳤는지)"를, d로 "Calibre 쪽 메모·색이 바뀌었는지"를 안다.
+ */
+const MARKER_RE = /%% excalibre:([^\s%]+)(?: [^%]*)? %%/g;
+const MARKER_LINE_RE = /^%% excalibre:([^\s%]+)((?: \w+=[\w-]+)*) %%$/;
 
 interface ColorStyle {
 	callout: string;
@@ -58,14 +66,6 @@ export function chapterHeading(h: CalibreHighlight): string {
 	return path.length ? path.join(" › ") : t("note.noChapter");
 }
 
-function quoteLines(text: string): string[] {
-	return text
-		.replace(/\r\n?/g, "\n")
-		.trim()
-		.split("\n")
-		.map((l) => (l.trim() ? `> ${l}` : ">"));
-}
-
 function dateOf(iso: string): string {
 	const d = new Date(iso);
 	if (isNaN(d.getTime()) || d.getTime() === 0) return "";
@@ -81,32 +81,82 @@ function linkText(url: string): string {
 	return `[${t("note.openInBook")}](${url})`;
 }
 
-/** 하이라이트 한 개 → 콜아웃 블록 */
-export function renderHighlight(h: CalibreHighlight, linkFor?: LinkFor): string {
+/** 노트 모양 설정 (비어 있으면 기본값) */
+export interface NoteOptions {
+	linkFor?: LinkFor;
+	/** 하이라이트 한 개의 템플릿 — 비우면 기본 콜아웃 */
+	highlightTemplate?: string;
+	/** 새 노트 머리말 템플릿 — 비우면 기본 frontmatter */
+	headerTemplate?: string;
+	/** 챕터 제목 단계: 2 = ##, 3 = ###, 0 = 챕터로 묶지 않음 */
+	chapterLevel?: 0 | 2 | 3;
+	/** Calibre에서 바뀐 메모·색을 (사용자가 안 고친) 블록에 반영 */
+	syncEdits?: boolean;
+}
+
+/** 예전 호출(링크 함수만 넘기던 방식)도 받는다 */
+type OptionsArg = NoteOptions | LinkFor | undefined;
+function resolve(o: OptionsArg): Required<Omit<NoteOptions, "linkFor">> & { linkFor?: LinkFor } {
+	const n: NoteOptions = typeof o === "function" ? { linkFor: o } : (o ?? {});
+	return {
+		linkFor: n.linkFor,
+		highlightTemplate: n.highlightTemplate?.trim() ? n.highlightTemplate : defaultHighlightTemplate(),
+		headerTemplate: n.headerTemplate?.trim() ? n.headerTemplate : defaultHeaderTemplate(),
+		chapterLevel: n.chapterLevel ?? 2,
+		syncEdits: n.syncEdits ?? true,
+	};
+}
+
+/** 템플릿에 넣는 값들 */
+export function highlightVars(h: CalibreHighlight, url: string | undefined, book?: { title: string; authors: string[] }): Record<string, string | undefined> {
 	const { callout, label } = colorStyle(h.color);
-	const date = dateOf(h.timestamp);
-	const url = linkFor?.(h);
-	const title = [date ? `${label} · ${date}` : label, url ? linkText(url) : ""].filter(Boolean).join(" · ");
-	const lines = [`> [!${callout}] ${title}`, ...quoteLines(h.text)];
-	if (h.notes) {
-		const note = quoteLines(h.notes);
-		note[0] = note[0].replace(/^> ?/, `> **${t("note.memo")}:** `);
-		lines.push(">", ...note);
-	}
-	lines.push(`%% excalibre:${h.uuid} %%`);
-	return lines.join("\n");
+	return {
+		text: h.text,
+		note: h.notes,
+		color: label,
+		colorName: h.color ?? "yellow",
+		callout,
+		date: dateOf(h.timestamp),
+		chapter: chapterHeading(h),
+		link: url ? linkText(url) : undefined,
+		url,
+		title: book?.title,
+		author: book?.authors.join(", "),
+	};
+}
+
+/** Calibre 쪽 데이터 지문 — 본문·메모·색·링크 중 하나라도 바뀌면 달라진다 */
+function dataPrint(h: CalibreHighlight, url: string | undefined): string {
+	return fingerprint([h.text, h.notes ?? "", h.color ?? "", url ?? ""].join("\u0000"));
+}
+
+/** 하이라이트 한 개 → 블록 줄들 (끝 표시 포함) */
+function renderBlock(h: CalibreHighlight, o: ReturnType<typeof resolve>, book?: { title: string; authors: string[] }): string[] {
+	const url = o.linkFor?.(h);
+	const body = renderTemplate(o.highlightTemplate, highlightVars(h, url, book))
+		.split("\n")
+		.map((l) => l.replace(/\s+$/, (m) => (l.trim() === ">" ? "" : m)));
+	while (body.length && !body[0].trim()) body.shift();
+	while (body.length && !body[body.length - 1].trim()) body.pop();
+	const marker = `%% excalibre:${h.uuid} n=${body.length} h=${fingerprint(body.join("\n"))} d=${dataPrint(h, url)} %%`;
+	return [...body, marker];
+}
+
+/** 하이라이트 한 개 → 블록 (끝 표시 포함) */
+export function renderHighlight(h: CalibreHighlight, options?: OptionsArg): string {
+	return renderBlock(h, resolve(options)).join("\n");
 }
 
 /**
- * 이미 들어 있는 하이라이트 중 링크가 없는 것에 "책에서 보기"를 붙인다.
- * ExCalibre가 만든 콜아웃 제목 줄(표시 줄 바로 위의 "> [!종류]" 줄)만 건드리고, 사용자가 쓴 글은 그대로 둔다.
+ * 0.5까지의 예전 블록: 링크가 없는 것에 "책에서 보기"를 붙인다.
+ * ExCalibre가 만든 콜아웃 제목 줄(표시 줄 위의 "> [!종류]" 줄)만 건드리고, 사용자가 쓴 글은 그대로 둔다.
  */
 function addMissingLinks(lines: string[], highlights: CalibreHighlight[], linkFor: LinkFor): number {
 	const byUuid = new Map(highlights.map((h) => [h.uuid, h]));
 	let changed = 0;
 	for (let i = 0; i < lines.length; i++) {
-		const m = /^%% excalibre:([^\s%]+) %%$/.exec(lines[i].trim());
-		if (!m) continue;
+		const m = MARKER_LINE_RE.exec(lines[i].trim());
+		if (!m || m[2]) continue; // 새 형식 표시는 아래 refreshBlocks가 맡는다
 		const h = byUuid.get(m[1]);
 		const url = h && linkFor(h);
 		if (!url) continue;
@@ -124,71 +174,105 @@ function addMissingLinks(lines: string[], highlights: CalibreHighlight[], linkFo
 	return changed;
 }
 
-function yamlString(s: string): string {
-	return JSON.stringify(s); // JSON 문자열은 그대로 YAML 큰따옴표 문자열이 된다
+/**
+ * 0.6부터의 블록: Calibre에서 메모·색이 바뀌었으면 다시 그린다.
+ * 단, 블록이 ExCalibre가 쓴 그대로일 때만 (h 지문이 같을 때만) — 사용자가 고친 블록은 건드리지 않는다.
+ */
+function refreshBlocks(lines: string[], highlights: CalibreHighlight[], o: ReturnType<typeof resolve>, book?: { title: string; authors: string[] }): CalibreHighlight[] {
+	const byUuid = new Map(highlights.map((h) => [h.uuid, h]));
+	const updated: CalibreHighlight[] = [];
+	for (let i = lines.length - 1; i >= 0; i--) {
+		const m = MARKER_LINE_RE.exec(lines[i].trim());
+		if (!m || !m[2]) continue;
+		const f = Object.fromEntries([...m[2].matchAll(/(\w+)=([\w-]+)/g)].map((x) => [x[1], x[2]]));
+		const h = byUuid.get(m[1]);
+		const n = Number(f.n);
+		if (!h || !Number.isInteger(n) || n <= 0 || i - n < 0) continue;
+		if (dataPrint(h, o.linkFor?.(h)) === f.d) continue; // Calibre 쪽 변화 없음
+		const current = lines.slice(i - n, i).join("\n");
+		if (fingerprint(current) !== f.h) continue; // 사용자가 고친 블록
+		lines.splice(i - n, n + 1, ...renderBlock(h, o, book));
+		updated.push(h);
+	}
+	return updated;
 }
 
-/** 새 노트의 첫 부분 (frontmatter) */
-export function renderFrontmatter(book: CalibreBook): string {
-	const lines = ["---", `title: ${yamlString(book.title)}`];
-	if (book.authors.length) lines.push(`author: ${yamlString(book.authors.join(", "))}`);
-	if (book.isbn) lines.push(`isbn: ${yamlString(book.isbn)}`);
-	lines.push(`calibre_id: ${book.id}`);
-	if (book.uuid) lines.push(`calibre_uuid: ${yamlString(book.uuid)}`);
-	lines.push("source: calibre", "---", "");
-	return lines.join("\n");
+/** 새 노트의 첫 부분 (머리말 템플릿) */
+export function renderFrontmatter(book: CalibreBook, options?: OptionsArg): string {
+	const o = resolve(options);
+	const vars = {
+		title: book.title,
+		author: book.authors.join(", "),
+		isbn: book.isbn,
+		calibre_id: String(book.id),
+		calibre_uuid: book.uuid,
+		date: dateOf(new Date().toISOString()),
+	};
+	return renderHeader(o.headerTemplate, vars, { calibre_id: book.id, calibre_uuid: book.uuid, source: "calibre" });
 }
 
 export interface MergeResult {
 	text: string;
 	added: CalibreHighlight[];
+	/** Calibre에서 바뀐 메모·색을 반영해 다시 그린 하이라이트 */
+	updated: CalibreHighlight[];
 }
 
 /**
- * 노트 본문에 새 하이라이트만 끼워 넣는다.
- *  - 이미 있는 uuid는 건너뛴다 (중복 방지)
- *  - 같은 챕터 제목(## …)이 있으면 그 절의 끝에, 없으면 노트 끝에 새 제목과 함께 추가
- *  - 사용자가 쓴 내용은 한 글자도 바꾸지 않는다 (추가만 한다)
+ * 노트에 하이라이트를 반영한다.
+ *  - 새 하이라이트: 같은 챕터 제목이 있으면 그 절의 끝에, 없으면 노트 끝에 새 제목과 함께 추가
+ *  - 이미 있는 하이라이트: Calibre에서 바뀌었고 사용자가 안 고쳤으면 다시 그림 (옵션)
+ *  - 사용자가 쓴 내용은 바꾸지 않는다
  */
-export function mergeIntoNote(noteText: string, highlights: CalibreHighlight[], linkFor?: LinkFor): MergeResult {
+export function mergeIntoNote(noteText: string, highlights: CalibreHighlight[], options?: OptionsArg, book?: { title: string; authors: string[] }): MergeResult {
+	const o = resolve(options);
 	const have = existingUuids(noteText);
 	const fresh = highlights.filter((h) => !have.has(h.uuid)).sort(compareReadingOrder);
 	let lines = noteText.replace(/\r\n?/g, "\n").split("\n");
-	const linked = linkFor ? addMissingLinks(lines, highlights, linkFor) : 0;
-	if (!fresh.length) return { text: linked ? lines.join("\n") : noteText, added: [] };
+	const linked = o.linkFor ? addMissingLinks(lines, highlights, o.linkFor) : 0;
+	const updated = o.syncEdits ? refreshBlocks(lines, highlights, o, book) : [];
+	if (!fresh.length) return { text: linked || updated.length ? lines.join("\n") : noteText, added: [], updated };
 
-	// 챕터별로 묶기 (읽는 순서 유지)
-	const groups = new Map<string, CalibreHighlight[]>();
-	for (const h of fresh) {
-		const key = chapterHeading(h);
-		if (!groups.has(key)) groups.set(key, []);
-		groups.get(key)!.push(h);
-	}
+	const blocksOf = (hs: CalibreHighlight[]) => hs.flatMap((h, i) => [...(i ? [""] : []), ...renderBlock(h, o, book)]);
 
-	for (const [heading, hs] of groups) {
-		const blocks = hs.map((h) => renderHighlight(h, linkFor)).join("\n\n").split("\n");
-		const at = lines.findIndex((l) => l.trim() === `## ${heading}`);
-		if (at >= 0) {
-			// 다음 같은 수준 이상의 제목 바로 앞 (빈 줄은 건너뛰고 내용 뒤에 붙임)
-			let end = lines.findIndex((l, i) => i > at && /^#{1,2}\s/.test(l));
-			if (end < 0) end = lines.length;
-			let insertAt = end;
-			while (insertAt > at + 1 && lines[insertAt - 1].trim() === "") insertAt--;
-			const tail = end < lines.length ? [""] : [];
-			lines = [...lines.slice(0, insertAt), "", ...blocks, ...tail, ...lines.slice(end)];
-		} else {
-			while (lines.length && lines[lines.length - 1].trim() === "") lines.pop();
-			lines.push("", `## ${heading}`, "", ...blocks);
+	if (o.chapterLevel === 0) {
+		// 챕터로 묶지 않음: 노트 끝에 읽는 순서대로
+		while (lines.length && lines[lines.length - 1].trim() === "") lines.pop();
+		lines.push("", ...blocksOf(fresh));
+	} else {
+		const hashes = "#".repeat(o.chapterLevel);
+		const sameOrHigher = new RegExp(`^#{1,${o.chapterLevel}}\\s`);
+		const groups = new Map<string, CalibreHighlight[]>();
+		for (const h of fresh) {
+			const key = chapterHeading(h);
+			if (!groups.has(key)) groups.set(key, []);
+			groups.get(key)!.push(h);
+		}
+		for (const [heading, hs] of groups) {
+			const blocks = blocksOf(hs);
+			const at = lines.findIndex((l) => l.trim() === `${hashes} ${heading}`);
+			if (at >= 0) {
+				// 다음 같은 수준 이상의 제목 바로 앞 (빈 줄은 건너뛰고 내용 뒤에 붙임)
+				let end = lines.findIndex((l, i) => i > at && sameOrHigher.test(l));
+				if (end < 0) end = lines.length;
+				let insertAt = end;
+				while (insertAt > at + 1 && lines[insertAt - 1].trim() === "") insertAt--;
+				const tail = end < lines.length ? [""] : [];
+				lines = [...lines.slice(0, insertAt), "", ...blocks, ...tail, ...lines.slice(end)];
+			} else {
+				while (lines.length && lines[lines.length - 1].trim() === "") lines.pop();
+				lines.push("", `${hashes} ${heading}`, "", ...blocks);
+			}
 		}
 	}
 	let text = lines.join("\n");
 	if (!text.endsWith("\n")) text += "\n";
-	return { text, added: fresh };
+	return { text, added: fresh, updated };
 }
 
 /** 새 노트 전체 */
-export function renderNewNote(book: CalibreBook, highlights: CalibreHighlight[], linkFor?: LinkFor): MergeResult {
-	return mergeIntoNote(renderFrontmatter(book), highlights, linkFor);
+export function renderNewNote(book: CalibreBook, highlights: CalibreHighlight[], options?: OptionsArg): MergeResult {
+	return mergeIntoNote(renderFrontmatter(book, options), highlights, options, book);
 }
 
 /** 파일 이름으로 쓸 수 없는 문자 제거 */
