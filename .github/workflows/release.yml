@@ -1,27 +1,47 @@
 name: Release Obsidian plugin
 
+# main에 올라간 manifest.json의 버전에 해당하는 릴리스가 없으면
+# 빌드·테스트 후 그 버전으로 태그와 릴리스를 만들어 바로 공개한다.
 on:
   push:
-    tags:
-      - "*"
+    branches: [main]
+    paths: [manifest.json]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Read version
+        id: v
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(node -p "require('./manifest.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "$version" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release $version already exists — nothing to do."
+          fi
       - uses: actions/setup-node@v4
+        if: steps.v.outputs.exists != 'true'
         with:
           node-version: "22.x"
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
+      - if: steps.v.outputs.exists != 'true'
+        run: npm ci
+      - if: steps.v.outputs.exists != 'true'
+        run: npm test
+      - if: steps.v.outputs.exists != 'true'
+        run: npm run build
       - name: Create release
+        if: steps.v.outputs.exists != 'true'
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          tag="${GITHUB_REF#refs/tags/}"
-          gh release create "$tag" --title="$tag" --draft main.js manifest.json styles.css
+          version="${{ steps.v.outputs.version }}"
+          gh release create "$version" --title="$version" --target "$GITHUB_SHA" --generate-notes \
+            main.js manifest.json styles.css
