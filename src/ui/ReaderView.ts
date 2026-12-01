@@ -20,7 +20,7 @@ interface ReaderState extends Record<string, unknown> {
  * Calibre 서재 창.
  *  - 서재: ExCalibre가 그리는 책 목록 (검색·표지). 책을 누르면 →
  *  - 읽기: Calibre 웹 리더를 그대로 띄운다. 이렇게 연 책은 ExCalibre가 알고 있으므로
- *    로그인 없는 서버에서도 읽는 동안 하이라이트를 자동으로 가져온다.
+ *    로그인 없는 서버에서도 읽는 동안 Highlight를 자동으로 가져온다.
  */
 export class ReaderView extends ItemView {
 	private mode: "library" | "book" = "library";
@@ -255,7 +255,7 @@ export class ReaderView extends ItemView {
 
 	// ── 읽기 ────────────────────────────────────────────────
 
-	/** 책을 Calibre 웹 리더로 열고, 읽는 동안 하이라이트를 따라가게 한다 */
+	/** 책을 Calibre 웹 리더로 열고, 읽는 동안 Highlight를 따라가게 한다 */
 	async openBook(book: CalibreBook, at?: { fmt?: string; bookpos?: string }) {
 		if (!book.formats.length) {
 			this.plugin.notify(t("notice.noFormats"));
@@ -271,16 +271,16 @@ export class ReaderView extends ItemView {
 
 		this.revokeThumbs();
 		this.bodyEl.empty();
-		// at이 있으면 그 위치(하이라이트)에서 연다 — 같은 책이라도 새로 띄워야 Calibre가 그 위치로 간다
+		// at이 있으면 그 위치(Highlight)에서 연다 — 같은 책이라도 새로 띄워야 Calibre가 그 위치로 간다
 		this.addFrame(bookReaderUrl(this.plugin.settings.serverUrl, book, lib, at));
 		this.app.workspace.requestSaveLayout();
 		this.plugin.onBookOpened(book);
 	}
 
-	// ── 웹 하이라이트 저장 가능 여부 ─────────────────────────
+	// ── 웹 Highlight 저장 가능 여부 ─────────────────────────
 
 	/**
-	 * 로그인 없는 Calibre 서버는 기본이 읽기 전용이라, 웹 리더의 하이라이트가 Calibre에 저장되지 않는다.
+	 * 로그인 없는 Calibre 서버는 기본이 읽기 전용이라, 웹 리더의 Highlight가 Calibre에 저장되지 않는다.
 	 * 그러면 가져올 것도 없으므로, 무엇을 켜면 되는지 바로 보여 준다.
 	 */
 	async checkWebHighlights() {

@@ -18,13 +18,13 @@ import { EXCALIBRE_ICON, registerIcons } from "./ui/icon";
 import { calibreAppHighlightLink, readerHighlightLink } from "./reader/urls";
 import type { LinkFor } from "./notes/format";
 
-/** 읽는 동안 하이라이트를 확인하는 간격 */
+/** 읽는 동안 Highlight를 확인하는 간격 */
 const SYNC_INTERVAL_MS = 10_000;
 
 /**
  * ExCalibre — 할 수 있는 일은 두 가지:
- *   1. Calibre 서재 열기 (리본 클릭): 책을 골라 노트 옆에서 읽기. 읽는 동안 하이라이트가 자동으로 노트에 들어간다.
- *   2. 하이라이트 가져오기: 책마다 하이라이트 개수를 보고 골라서 한꺼번에 가져오기.
+ *   1. Calibre 서재 열기 (리본 클릭): 책을 골라 노트 옆에서 읽기. 읽는 동안 Highlight가 자동으로 노트에 들어간다.
+ *   2. Highlight 가져오기: 책마다 Highlight 개수를 보고 골라서 한꺼번에 가져오기.
  */
 export default class ExCalibrePlugin extends Plugin {
 	settings!: ExCalibreSettings;
@@ -35,7 +35,7 @@ export default class ExCalibrePlugin extends Plugin {
 	 */
 	readonly api = {
 		version: 1,
-		/** Calibre 책의 노트 (ExCalibre 노트, 또는 Calibre 하이라이트가 들어간 책 노트). 없으면 null */
+		/** Calibre 책의 노트 (ExCalibre 노트, 또는 Calibre Highlight가 들어간 책 노트). 없으면 null */
 		findNote: (q: NoteQuery): TFile | null => this.writer?.query(q) ?? null,
 	};
 	liveSync!: LiveSync;
@@ -201,15 +201,15 @@ export default class ExCalibrePlugin extends Plugin {
 		for (const v of this.readerViews()) v.refreshLibrary();
 	}
 
-	/** 서재 목록에서 책을 열었을 때 — 로그인 여부와 상관없이 그 책의 하이라이트를 따라간다 */
+	/** 서재 목록에서 책을 열었을 때 — 로그인 여부와 상관없이 그 책의 Highlight를 따라간다 */
 	onBookOpened(book: CalibreBook) {
 		this.liveSync.noteOpened(book);
 		void this.autoSyncTick();
 	}
 
-	// ── 하이라이트 ───────────────────────────────────────────
+	// ── Highlight ───────────────────────────────────────────
 
-	/** 10초마다: 서재 창이 열려 있고 자동 가져오기가 켜져 있으면 새 하이라이트 확인 */
+	/** 10초마다: 서재 창이 열려 있고 자동 가져오기가 켜져 있으면 새 Highlight 확인 */
 	async autoSyncTick() {
 		if (!this.settings.autoSync || !this.readerViews().length) return;
 		const results = await this.liveSync.tick();
@@ -230,7 +230,7 @@ export default class ExCalibrePlugin extends Plugin {
 		}
 	}
 
-	/** 하이라이트 가져오기: 책마다 하이라이트 개수를 미리 보고 골라서 가져온다 */
+	/** Highlight 가져오기: 책마다 Highlight 개수를 미리 보고 골라서 가져온다 */
 	openImport() {
 		new ImportModal(
 			this.app,
@@ -351,7 +351,7 @@ export default class ExCalibrePlugin extends Plugin {
 		return this.local;
 	}
 
-	/** Calibre 연결 상태 + 웹 하이라이트 저장 가능 여부를 확인하고 결과 창을 띄운다 */
+	/** Calibre 연결 상태 + 웹 Highlight 저장 가능 여부를 확인하고 결과 창을 띄운다 */
 	async testConnection() {
 		const res = await this.resolve();
 		const server = this.serverSource();
@@ -369,7 +369,7 @@ export default class ExCalibrePlugin extends Plugin {
 		for (const v of this.readerViews()) void v.checkWebHighlights();
 	}
 
-	/** 개발자 도구: 책을 골라 하이라이트 원본 JSON을 vault에 저장한다 */
+	/** 개발자 도구: 책을 골라 Highlight 원본 JSON을 vault에 저장한다 */
 	async dumpHighlights() {
 		const res = await this.resolve();
 		const source = res.source;

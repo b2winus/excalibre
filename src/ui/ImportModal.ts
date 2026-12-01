@@ -15,8 +15,8 @@ interface Row extends BookHighlights {
 type SortKey = "fresh" | "total" | "recent" | "title";
 
 /**
- * 서재 전체에서 하이라이트가 있는 책과 개수를 미리 보여 주고, 골라서 가져온다.
- *   제목 · 저자 | 하이라이트 12 | 새로 3 | 노트 있음
+ * 서재 전체에서 Highlight가 있는 책과 개수를 미리 보여 주고, 골라서 가져온다.
+ *   제목 · 저자 | Highlight 12 | 새로 3 | 노트 있음
  */
 export class ImportModal extends Modal {
 	private rows: Row[] = [];
@@ -33,7 +33,7 @@ export class ImportModal extends Modal {
 		private writer: NoteWriter,
 		private scan: (onProgress: (done: number, total: number) => void, isCancelled: () => boolean) => Promise<BookHighlights[]>,
 		private noteFolder: () => string,
-		/** 하이라이트가 안 보일 때 원인 (예: 서버가 읽기 전용) — 없으면 null */
+		/** Highlight가 안 보일 때 원인 (예: 서버가 읽기 전용) — 없으면 null */
 		private emptyHint: () => Promise<string | null> = async () => null,
 	) {
 		super(app);
@@ -84,7 +84,7 @@ export class ImportModal extends Modal {
 					fresh,
 					latestMs: Math.max(0, ...e.highlights.map((h) => Date.parse(h.timestamp) || 0)),
 					hasNote: have.size > 0 || this.writer.findNote(e.book) !== null,
-					// 처음에는 아직 안 가져온 하이라이트가 있는 책만 골라 둔다
+					// 처음에는 아직 안 가져온 Highlight가 있는 책만 골라 둔다
 					selected: fresh > 0,
 				};
 			}),

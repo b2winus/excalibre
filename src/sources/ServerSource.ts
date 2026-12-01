@@ -19,7 +19,7 @@ export interface ServerSourceOptions {
  *   GET /book-get-annotations/{library_id}/{id-FMT_id-FMT}
  *
  * 주의: book-get-annotations는 user_type='web' 이고 user=로그인 사용자(익명이면 '*')인
- * 하이라이트만 돌려준다. 데스크톱 뷰어(local) 하이라이트는 뷰어 설정에서
+ * Highlight만 돌려준다. 데스크톱 뷰어(local) Highlight는 뷰어 설정에서
  * "콘텐츠 서버 사용자와 동기화"를 켜야 여기로 들어온다.
  */
 export class ServerSource implements CalibreSource {
@@ -89,9 +89,9 @@ export class ServerSource implements CalibreSource {
 	}
 
 	/**
-	 * 웹 리더에서 만든 하이라이트가 Calibre에 저장될 수 있는지.
-	 * 로그인 없는 서버는 기본이 '읽기 전용'이라, 웹 리더의 하이라이트를 거부하고 브라우저 안에만 남긴다
-	 * (calibre/srv/handler.py check_for_write_access). 그러면 ExCalibre가 가져올 하이라이트가 없다.
+	 * 웹 리더에서 만든 Highlight가 Calibre에 저장될 수 있는지.
+	 * 로그인 없는 서버는 기본이 '읽기 전용'이라, 웹 리더의 Highlight를 거부하고 브라우저 안에만 남긴다
+	 * (calibre/srv/handler.py check_for_write_access). 그러면 ExCalibre가 가져올 Highlight가 없다.
 	 * Calibre는 같은 규칙으로 metadata_writable_library_ids를 알려 준다 (calibre/srv/code.py).
 	 */
 	async webHighlightStatus(): Promise<WebHighlightStatus> {
@@ -224,9 +224,9 @@ export class ServerSource implements CalibreSource {
 	}
 
 	/**
-	 * 서재 전체에서 하이라이트가 있는 책을 찾는다.
-	 * Calibre에는 "하이라이트 있는 책 목록"을 주는 API가 없어서, 책 50권씩 묶어
-	 * 메타데이터 1번 + 하이라이트 1번 요청한다 (1000권이면 요청 약 40번).
+	 * 서재 전체에서 Highlight가 있는 책을 찾는다.
+	 * Calibre에는 "Highlight 있는 책 목록"을 주는 API가 없어서, 책 50권씩 묶어
+	 * 메타데이터 1번 + Highlight 1번 요청한다 (1000권이면 요청 약 40번).
 	 */
 	async scanHighlights(onProgress?: (done: number, total: number) => void, isCancelled?: () => boolean): Promise<Map<number, BookHighlights>> {
 		const lib = await this.lib();
@@ -259,7 +259,7 @@ export interface BookHighlights {
 /**
  * book-get-annotations 요청용 "1-EPUB_2-PDF" 문자열.
  * Calibre가 '_'로 쪼개므로 ORIGINAL_EPUB 같은 포맷은 넣으면 요청이 깨진다 (calibre/srv/books.py).
- * 웹 리더는 그런 백업 포맷을 열지 않으니 빼도 하이라이트가 빠지지 않는다.
+ * 웹 리더는 그런 백업 포맷을 열지 않으니 빼도 Highlight가 빠지지 않는다.
  */
 export function annotationKeys(books: CalibreBook[]): string {
 	return books.flatMap((b) => b.formats.filter((f) => !f.includes("_") && !f.includes("-")).map((f) => `${b.id}-${f}`)).join("_");
@@ -272,7 +272,7 @@ export interface RecentlyRead {
 	readAtMs: number;
 }
 export interface WebHighlightStatus {
-	/** 웹 리더 하이라이트가 Calibre에 저장되는지 */
+	/** 웹 리더 Highlight가 Calibre에 저장되는지 */
 	canSave: boolean;
 	loggedIn: boolean;
 }

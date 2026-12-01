@@ -40,10 +40,10 @@ const RECENT_WINDOW_MS = 15 * 60 * 1000;
 
 /**
  * 읽는 동안 자동 가져오기.
- * 지금 읽고 있는 책을 세 가지 방법으로 찾고, 그 책의 새 하이라이트를 노트에 덧붙인다.
+ * 지금 읽고 있는 책을 세 가지 방법으로 찾고, 그 책의 새 Highlight를 노트에 덧붙인다.
  *  1. ExCalibre가 직접 연 책 (책 골라서 열기)
  *  2. 서버에 로그인했다면 Calibre의 '최근 읽은 책' 기록
- *  3. 데스크톱이면 metadata.db에서 방금 생긴 하이라이트
+ *  3. 데스크톱이면 metadata.db에서 방금 생긴 Highlight
  */
 export class LiveSync {
 	private opened: { book: CalibreBook; at: number } | null = null;
@@ -65,7 +65,7 @@ export class LiveSync {
 		this.books.set(book.id, book);
 	}
 
-	/** 자동 가져오기를 (다시) 시작할 때 — 그 전에 만든 하이라이트로 노트를 한꺼번에 만들지 않게 기준 시각을 잡는다 */
+	/** 자동 가져오기를 (다시) 시작할 때 — 그 전에 만든 Highlight로 노트를 한꺼번에 만들지 않게 기준 시각을 잡는다 */
 	reset() {
 		this.localSince = null;
 		this.lastError = null;
@@ -126,7 +126,7 @@ export class LiveSync {
 
 		const local = this.deps.local();
 		if (local && this.deps.mode() !== "server") {
-			// 처음에는 1분 전부터 — 자동 가져오기를 켜기 전의 오래된 하이라이트는 건드리지 않는다
+			// 처음에는 1분 전부터 — 자동 가져오기를 켜기 전의 오래된 Highlight는 건드리지 않는다
 			const since = this.localSince ?? Math.floor(now / 1000) - 60;
 			const { bookIds, latestSec } = await local.highlightsChangedSince(since);
 			this.localSince = Math.max(since, latestSec);
@@ -151,7 +151,7 @@ export class LiveSync {
 		return b;
 	}
 
-	/** 설정한 가져오기 방식대로 하이라이트를 모은다 */
+	/** 설정한 가져오기 방식대로 Highlight를 모은다 */
 	async highlightsFor(book: CalibreBook): Promise<CalibreHighlight[]> {
 		const server = this.deps.server();
 		const local = this.deps.local();

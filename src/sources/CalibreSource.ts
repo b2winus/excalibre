@@ -1,7 +1,7 @@
 import type { CalibreBook, CalibreHighlight, ConnectionReport, SourceKind } from "../models";
 
 /**
- * 모든 하이라이트 소스가 지켜야 하는 약속.
+ * 모든 Highlight 소스가 지켜야 하는 약속.
  * 동기화 엔진과 노트 작성기는 이 인터페이스만 알고, 데이터가 어디서 오는지는 모른다.
  */
 export interface CalibreSource {
@@ -15,7 +15,7 @@ export interface CalibreSource {
 
 	getBook(bookId: number): Promise<CalibreBook | null>;
 
-	/** 정규화된 하이라이트 (삭제된 것 제외) */
+	/** 정규화된 Highlight (삭제된 것 제외) */
 	getHighlights(book: CalibreBook): Promise<CalibreHighlight[]>;
 
 	/** 디버그용: Calibre가 돌려준 원본 그대로 */

@@ -7,7 +7,7 @@ import { t } from "../i18n";
 export interface WriteResult {
 	file: TFile;
 	added: CalibreHighlight[];
-	/** Calibre에서 바뀐 메모·색을 반영해 다시 그린 하이라이트 */
+	/** Calibre에서 바뀐 메모·색을 반영해 다시 그린 Highlight */
 	updated: CalibreHighlight[];
 	created: boolean;
 	/** 다른 플러그인(Bookdrop)의 책 노트 안 섹션에 썼는지 */
@@ -22,8 +22,8 @@ export interface NoteQuery {
 }
 
 /**
- * 책마다 노트 하나를 만들고, 새 하이라이트만 덧붙인다.
- * ISBN이 같은 Bookdrop 책 노트가 있으면 그 노트의 "## Calibre 하이라이트" 섹션에 쓴다.
+ * 책마다 노트 하나를 만들고, 새 Highlight만 덧붙인다.
+ * ISBN이 같은 Bookdrop 책 노트가 있으면 그 노트의 "## Calibre Highlight" 섹션에 쓴다.
  * 노트는 frontmatter의 calibre_uuid / calibre_id로 찾기 때문에, 사용자가 옮기거나 이름을 바꿔도 이어서 쓴다.
  */
 export class NoteWriter {
@@ -60,7 +60,7 @@ export class NoteWriter {
 	/**
 	 * 찾는 순서
 	 *  1. ExCalibre 노트 (source: calibre + calibre_uuid / calibre_id)
-	 *  2. 이미 Calibre 하이라이트를 받은 다른 노트 (calibre_uuid가 붙은 Bookdrop 노트)
+	 *  2. 이미 Calibre Highlight를 받은 다른 노트 (calibre_uuid가 붙은 Bookdrop 노트)
 	 *  3. ISBN이 같은 책 노트 (Bookdrop)
 	 */
 	query(q: NoteQuery, ownOnly = false): TFile | null {
@@ -103,13 +103,13 @@ export class NoteWriter {
 		});
 	}
 
-	/** 이 책의 노트에 이미 들어간 하이라이트 uuid (노트가 없으면 빈 집합) */
+	/** 이 책의 노트에 이미 들어간 Highlight uuid (노트가 없으면 빈 집합) */
 	async importedUuids(book: CalibreBook): Promise<Set<string>> {
 		const f = this.findNote(book);
 		return f ? existingUuids(await this.app.vault.cachedRead(f)) : new Set();
 	}
 
-	/** 새 하이라이트가 있을 때만 노트를 만들거나 고친다 */
+	/** 새 Highlight가 있을 때만 노트를 만들거나 고친다 */
 	async write(book: CalibreBook, highlights: CalibreHighlight[]): Promise<WriteResult | null> {
 		if (!highlights.length) return null;
 		const existing = this.findNote(book);

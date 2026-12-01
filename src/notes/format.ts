@@ -14,12 +14,12 @@ import { defaultHeaderTemplate, defaultHighlightTemplate, fingerprint, renderHea
  *   ## 1장 사랑
  *
  *   > [!quote] 노랑 · 2026-11-20
- *   > 하이라이트 본문
+ *   > Highlight 본문
  *   >
  *   > **메모:** Calibre에서 쓴 메모
  *   %% excalibre:<uuid> %%
  *
- * 맨 끝의 %% 주석 %%는 읽기 화면에서 보이지 않는다. 이미 가져온 하이라이트인지 확인하는 표시다.
+ * 맨 끝의 %% 주석 %%는 읽기 화면에서 보이지 않는다. 이미 가져온 Highlight인지 확인하는 표시다.
  */
 
 /**
@@ -36,7 +36,7 @@ interface ColorStyle {
 	label: string;
 }
 
-/** Calibre 기본 하이라이트 스타일 → 콜아웃 종류 */
+/** Calibre 기본 Highlight 스타일 → 콜아웃 종류 */
 const CALLOUTS: Record<string, string> = {
 	yellow: "quote",
 	green: "tip",
@@ -56,7 +56,7 @@ export function colorStyle(color?: string): ColorStyle {
 	return { callout: "note", label: color && color !== "custom" ? color : t("color.custom") };
 }
 
-/** 노트에 이미 들어 있는 하이라이트 uuid */
+/** 노트에 이미 들어 있는 Highlight uuid */
 export function existingUuids(noteText: string): Set<string> {
 	return new Set([...noteText.matchAll(MARKER_RE)].map((m) => m[1]));
 }
@@ -74,7 +74,7 @@ function dateOf(iso: string): string {
 	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** 하이라이트에 붙일 "책에서 보기" 링크 주소 (없으면 링크 없음) */
+/** Highlight에 붙일 "책에서 보기" 링크 주소 (없으면 링크 없음) */
 export type LinkFor = (h: CalibreHighlight) => string | undefined;
 
 function linkText(url: string): string {
@@ -84,7 +84,7 @@ function linkText(url: string): string {
 /** 노트 모양 설정 (비어 있으면 기본값) */
 export interface NoteOptions {
 	linkFor?: LinkFor;
-	/** 하이라이트 한 개의 템플릿 — 비우면 기본 콜아웃 */
+	/** Highlight 한 개의 템플릿 — 비우면 기본 콜아웃 */
 	highlightTemplate?: string;
 	/** 새 노트 머리말 템플릿 — 비우면 기본 frontmatter */
 	headerTemplate?: string;
@@ -132,7 +132,7 @@ function dataPrint(h: CalibreHighlight, url: string | undefined): string {
 	return fingerprint([h.text, h.notes ?? "", h.color ?? "", url ?? ""].join("\u0000"));
 }
 
-/** 하이라이트 한 개 → 블록 줄들 (끝 표시 포함) */
+/** Highlight 한 개 → 블록 줄들 (끝 표시 포함) */
 function renderBlock(h: CalibreHighlight, o: ReturnType<typeof resolve>, book?: { title: string; authors: string[] }): string[] {
 	const url = o.linkFor?.(h);
 	const body = renderTemplate(o.highlightTemplate, highlightVars(h, url, book))
@@ -144,7 +144,7 @@ function renderBlock(h: CalibreHighlight, o: ReturnType<typeof resolve>, book?: 
 	return [...body, marker];
 }
 
-/** 하이라이트 한 개 → 블록 (끝 표시 포함) */
+/** Highlight 한 개 → 블록 (끝 표시 포함) */
 export function renderHighlight(h: CalibreHighlight, options?: OptionsArg): string {
 	return renderBlock(h, resolve(options)).join("\n");
 }
@@ -216,14 +216,14 @@ export function renderFrontmatter(book: CalibreBook, options?: OptionsArg): stri
 export interface MergeResult {
 	text: string;
 	added: CalibreHighlight[];
-	/** Calibre에서 바뀐 메모·색을 반영해 다시 그린 하이라이트 */
+	/** Calibre에서 바뀐 메모·색을 반영해 다시 그린 Highlight */
 	updated: CalibreHighlight[];
 }
 
 /**
- * 노트에 하이라이트를 반영한다.
- *  - 새 하이라이트: 같은 챕터 제목이 있으면 그 절의 끝에, 없으면 노트 끝에 새 제목과 함께 추가
- *  - 이미 있는 하이라이트: Calibre에서 바뀌었고 사용자가 안 고쳤으면 다시 그림 (옵션)
+ * 노트에 Highlight를 반영한다.
+ *  - 새 Highlight: 같은 챕터 제목이 있으면 그 절의 끝에, 없으면 노트 끝에 새 제목과 함께 추가
+ *  - 이미 있는 Highlight: Calibre에서 바뀌었고 사용자가 안 고쳤으면 다시 그림 (옵션)
  *  - 사용자가 쓴 내용은 바꾸지 않는다
  */
 export function mergeIntoNote(noteText: string, highlights: CalibreHighlight[], options?: OptionsArg, book?: { title: string; authors: string[] }): MergeResult {
@@ -253,7 +253,7 @@ export function mergeIntoNote(noteText: string, highlights: CalibreHighlight[], 
 		}
 		for (const [heading, hs] of groups) {
 			const blocks = blocksOf(hs);
-			// 챕터 없는 하이라이트의 제목은 0.7.0까지 한국어로 "하이라이트"였다 — 있던 제목에 이어서 쓴다
+			// 챕터 없는 Highlight의 제목은 0.7.0까지 한국어로 "Highlight"였다 — 있던 제목에 이어서 쓴다
 			const names = heading === t("note.noChapter") ? [heading, "하이라이트"] : [heading];
 			const at = lines.findIndex((l) => names.some((n) => l.trim() === `${hashes} ${n}`));
 			if (at >= 0) {
@@ -281,7 +281,7 @@ export const SECTION_NAMES = ["Calibre Highlights", "Calibre 하이라이트", "
 const BEFORE_HEADINGS = ["메모", "Notes"];
 
 /**
- * 다른 플러그인이 만든 책 노트에 쓸 때: "## Calibre 하이라이트" 섹션 안만 고친다.
+ * 다른 플러그인이 만든 책 노트에 쓸 때: "## Calibre Highlight" 섹션 안만 고친다.
  * 섹션 밖(책 정보, 인용, 메모 등)은 한 글자도 바꾸지 않는다.
  */
 function mergeIntoSection(noteText: string, highlights: CalibreHighlight[], options: NoteOptions, book?: { title: string; authors: string[] }): MergeResult {

@@ -48,7 +48,7 @@ test("Bookdrop 노트: '메모' 위에 섹션을 만들고, 섹션 밖은 그대
   assert.ok(after.includes("### 1장\n\n- 쉼이 없습니다 — 설교\n%% excalibre:a "), after);
   assert.ok(after.includes("### 8권\n\n- 집어 들고 읽어라\n%% excalibre:b "));
   assert.ok(after.trimEnd().endsWith("## 메모\n\n내가 쓴 메모"), "메모 섹션은 그대로 뒤에");
-  // 같은 하이라이트를 다시 넣어도 바뀌지 않음
+  // 같은 Highlight를 다시 넣어도 바뀌지 않음
   assert.equal(core.mergeIntoNote(r.text, [H({ uuid: "a", text: "쉼이 없습니다", notes: "설교" })], SECTION, book).text, r.text);
 });
 

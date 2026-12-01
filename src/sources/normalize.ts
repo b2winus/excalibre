@@ -6,7 +6,7 @@ import type { CalibreHighlight, CalibreUserType, SourceKind } from "../models";
  *   { type: "highlight", uuid, timestamp, highlighted_text, notes?,
  *     start_cfi, end_cfi, style: {type, kind, which, ...},
  *     spine_name, spine_index, toc_family_titles?, removed? }
- * 삭제된 하이라이트는 removed: true 인 "뼈대"로 남아 있으므로 걸러낸다.
+ * 삭제된 Highlight는 removed: true 인 "뼈대"로 남아 있으므로 걸러낸다.
  */
 export function normalizeHighlight(
 	raw: unknown,
@@ -53,7 +53,7 @@ function styleName(style?: Record<string, unknown>): string {
 	return "custom";
 }
 
-/** 여러 소스의 하이라이트를 uuid로 합친다. 같은 uuid면 timestamp가 최신인 쪽을 남긴다. */
+/** 여러 소스의 Highlight를 uuid로 합친다. 같은 uuid면 timestamp가 최신인 쪽을 남긴다. */
 export function mergeHighlights(...lists: CalibreHighlight[][]): CalibreHighlight[] {
 	const map = new Map<string, CalibreHighlight>();
 	for (const list of lists) {

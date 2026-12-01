@@ -1,4 +1,4 @@
-// Calibre 소스(9.19)의 실제 스키마와 하이라이트 JSON 구조를 그대로 따라 만든 테스트 데이터
+// Calibre 소스(9.19)의 실제 스키마와 Highlight JSON 구조를 그대로 따라 만든 테스트 데이터
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -36,7 +36,7 @@ export const ANNOTS = {
   bookmark: { type: "bookmark", title: "책갈피 1", timestamp: "2026-11-20T12:00:00.000Z", pos_type: "epubcfi", pos: "epubcfi(/2/4)" },
 };
 
-/** 데스크톱 뷰어에서 하이라이트를 만든 것처럼 metadata.db에 한 줄 추가 */
+/** 데스크톱 뷰어에서 Highlight를 만든 것처럼 metadata.db에 한 줄 추가 */
 export async function addLocalHighlight(dbFile, bookId, annot, userType = "local", user = "viewer") {
   const { DatabaseSync } = await import("node:sqlite");
   const db = new DatabaseSync(dbFile);
@@ -168,7 +168,7 @@ export function startMockServer({ users = { paul: "pw" }, auth = true, localWrit
     }
     res.writeHead(404); res.end();
   });
-  // 테스트에서 '리더에서 하이라이트를 만들었다' / '책장을 넘겼다'를 흉내낸다
+  // 테스트에서 '리더에서 Highlight를 만들었다' / '책장을 넘겼다'를 흉내낸다
   const reader = {
     highlight(user, bookId, annot) { ((webAnnots[user] ??= {})[bookId] ??= []).push(annot); },
     edit(user, bookId, uuid, changes) { Object.assign(webAnnots[user][bookId].find((a) => a.uuid === uuid), changes); },

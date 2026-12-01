@@ -12,7 +12,7 @@ export interface ScanOptions {
 	isCancelled?: () => boolean;
 }
 
-/** 서재 전체에서 하이라이트가 있는 책 — 가져오기 방식 설정을 따른다 */
+/** 서재 전체에서 Highlight가 있는 책 — 가져오기 방식 설정을 따른다 */
 export async function scanLibrary(o: ScanOptions): Promise<BookHighlights[]> {
 	const { mode, server, local, onProgress, isCancelled } = o;
 	let result: Map<number, BookHighlights>;

@@ -110,7 +110,7 @@ test("로컬 DB: 검색(제목·저자), 저자 | → , 변환", async () => {
 test("로컬 DB: 삭제된 하이라이트·책갈피 제외, 사용자 구분 필터", async () => {
   const book = await local().getBook(1);
   const all = await local().getHighlights(book);
-  // local 2 + web 2 인데 u-shared는 같은 하이라이트라 하나로 합쳐짐 (removed·bookmark 제외)
+  // local 2 + web 2 인데 u-shared는 같은 Highlight라 하나로 합쳐짐 (removed·bookmark 제외)
   assert.deepEqual(all.map((h) => h.uuid), ["u-web-1", "u-shared", "u-local-1"]);
   assert.equal(all.find((h) => h.uuid === "u-shared").text, "같은 하이라이트 (최신)");
   const onlyDesktop = await local({ userTypes: ["local"] }).getHighlights(book);

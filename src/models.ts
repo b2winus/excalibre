@@ -5,7 +5,7 @@
 
 export type SourceKind = "server" | "local";
 
-/** Calibre가 하이라이트를 저장하는 사용자 구분 (annotations.user_type) */
+/** Calibre가 Highlight를 저장하는 사용자 구분 (annotations.user_type) */
 export type CalibreUserType = "web" | "local";
 
 export interface CalibreBook {
@@ -20,7 +20,7 @@ export interface CalibreBook {
 }
 
 export interface CalibreHighlight {
-	/** Calibre가 부여한 하이라이트 고유 ID — 중복 제거 키 */
+	/** Calibre가 부여한 Highlight 고유 ID — 중복 제거 키 */
 	uuid: string;
 	bookId: number;
 	format: string;

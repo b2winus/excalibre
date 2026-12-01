@@ -41,7 +41,7 @@ export function bookReaderUrl(
 	})}`;
 }
 
-/** 하이라이트 위치 — Calibre와 같은 계산 (pyj/read_book/annotations.pyj cfi_for_highlight) */
+/** Highlight 위치 — Calibre와 같은 계산 (pyj/read_book/annotations.pyj cfi_for_highlight) */
 export function highlightCfi(h: Pick<CalibreHighlight, "spineIndex" | "startCfi">): string | undefined {
 	if (h.spineIndex === undefined || !h.startCfi) return undefined;
 	return `epubcfi(/${2 * (h.spineIndex + 1)}${h.startCfi})`;

@@ -14,7 +14,7 @@ export interface ResolveResult {
  * 설정 모드에 따라 실제로 쓸 소스를 고른다.
  *  - server / local : 그것만
  *  - auto : 서버 먼저, 실패하면 (데스크톱이면) 로컬 DB
- *  - both : 둘 다 되면 하이라이트를 uuid로 합친다 (데스크톱 뷰어 + 웹 뷰어 전부)
+ *  - both : 둘 다 되면 Highlight를 uuid로 합친다 (데스크톱 뷰어 + 웹 뷰어 전부)
  * makeLocal이 null이면 모바일이라 로컬 DB를 쓸 수 없다는 뜻이다.
  */
 export async function resolveSource(
@@ -53,7 +53,7 @@ export async function resolveSource(
 	return { source: server ?? local, reports };
 }
 
-/** 책 검색은 첫 번째 소스, 하이라이트는 두 소스를 합친다. */
+/** 책 검색은 첫 번째 소스, Highlight는 두 소스를 합친다. */
 export class CombinedSource implements CalibreSource {
 	readonly kind = "server" as const;
 	constructor(private primary: CalibreSource, private secondary: CalibreSource) {}

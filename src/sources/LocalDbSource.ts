@@ -172,7 +172,7 @@ export class LocalDbSource implements CalibreSource {
 		return mergeHighlights(out);
 	}
 
-	/** 서재 전체에서 하이라이트가 있는 책 (쿼리 한 번) */
+	/** 서재 전체에서 Highlight가 있는 책 (쿼리 한 번) */
 	async scanHighlights(onProgress?: (done: number, total: number) => void): Promise<Map<number, BookHighlights>> {
 		const db = await this.open();
 		const types = this.opts.userTypes?.length ? this.opts.userTypes : (["local", "web"] as CalibreUserType[]);
@@ -206,8 +206,8 @@ export class LocalDbSource implements CalibreSource {
 	}
 
 	/**
-	 * sinceSec(초) 이후에 만들거나 고친 하이라이트가 있는 책 ID들과, 그중 가장 최근 시각.
-	 * annotations.timestamp는 하이라이트 자체의 시각(초)이다 (calibre/db/cache.py merge_annotations_for_book).
+	 * sinceSec(초) 이후에 만들거나 고친 Highlight가 있는 책 ID들과, 그중 가장 최근 시각.
+	 * annotations.timestamp는 Highlight 자체의 시각(초)이다 (calibre/db/cache.py merge_annotations_for_book).
 	 */
 	async highlightsChangedSince(sinceSec: number): Promise<{ bookIds: number[]; latestSec: number }> {
 		const db = await this.open();
