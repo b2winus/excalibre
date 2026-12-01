@@ -19,6 +19,10 @@ const ctx = await esbuild.context({
   // sql.js의 WASM 바이너리를 main.js 안에 넣는다 (커뮤니티 배포는 main.js만 받기 때문)
   loader: { ".wasm": "binary" },
   format: "cjs",
+  // Obsidian runs plugins in Electron's renderer, where import() goes through Chromium's loader and
+  // cannot load Node built-ins (fs, path, os). Treat dynamic import() as unsupported so esbuild turns
+  // import("fs") into require("fs"), which works on desktop. (Only called after Platform.isDesktopApp.)
+  supported: { "dynamic-import": false },
   target: "es2020",
   logLevel: "info",
   sourcemap: prod ? false : "inline",
